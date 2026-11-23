@@ -3,4 +3,5 @@ dist/
 backups/
 .DS_Store
 .kiro
+Assets/AppIcon.icns
 
