@@ -394,9 +394,6 @@ struct MenuBarBatteryRow: View {
                 Text(BatteryReadout.charge(battery))
                     .font(.system(size: 17, weight: .semibold, design: .rounded))
                     .monospacedDigit()
-                Image(systemName: "chevron.right")
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(ForestPalette.secondaryInk)
             }
             HStack(spacing: 16) {
                 BatteryInlineFact(title: tr("电池健康"), value: BatteryReadout.health(battery))

@@ -632,7 +632,7 @@ private struct MenuAccessoryBatteryRow: View {
                 }
             }
             Spacer(minLength: 4)
-            AccessoryBatteryRing(percentage: accessory.percentage, tint: tint, isCharging: accessory.status == "充电中")
+            AccessoryBatteryRing(percentage: accessory.percentage, tint: tint, isCharging: accessory.status == "充电中", lineWidth: 3.5)
                 .padding(.trailing, 8)
         }
         .padding(.vertical, 3)

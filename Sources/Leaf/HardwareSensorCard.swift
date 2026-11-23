@@ -195,7 +195,7 @@ struct AccessoryBatteryCard: View {
                 tint: tint(for: accessory.percentage),
                 isCharging: accessory.status == "充电中",
                 size: 64,
-                lineWidth: 5,
+                lineWidth: 5.5,
                 fontSize: 14
             )
             .padding(.trailing, 8)
@@ -359,7 +359,7 @@ struct AccessoryBatteryRing: View {
     var body: some View {
         ZStack {
             Circle()
-                .stroke(ForestPalette.border.opacity(0.85), lineWidth: lineWidth)
+                .stroke(ForestPalette.border.opacity(0.45), lineWidth: max(1.5, lineWidth - 1.5))
             if percentage != nil {
                 Circle()
                     .trim(from: 0, to: fraction)
