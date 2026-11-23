@@ -471,9 +471,7 @@ struct MenuBarPanel: View {
                             }
                         }
                         if showMenuNetwork {
-                            MenuGauge(title: tr("网络下载"), value: formattedRate(model.networkDownloadRate), detail: "\(tr("上传")) \(formattedRate(model.networkUploadRate))", tint: ForestPalette.forest) {
-                                MenuLevel(fraction: 0, tint: ForestPalette.forest)
-                            }
+                            MenuNetworkGauge(downloadRate: model.networkDownloadRate, uploadRate: model.networkUploadRate)
                         }
                     }
                 }
@@ -523,17 +521,15 @@ struct MenuBarPanel: View {
                     MenuBarOnlyController.shared.openMainWindow()
                 } label: {
                     Label(tr("打开主窗口"), systemImage: "macwindow")
-                        .font(.system(size: 11, weight: .medium))
                 }
-                .buttonStyle(SecondaryButtonStyle())
+                .buttonStyle(MenuFooterButtonStyle(prominent: true))
                 Spacer(minLength: 0)
                 Button {
                     NSApplication.shared.terminate(nil)
                 } label: {
                     Label(tr("退出 Leaf"), systemImage: "power")
-                        .font(.system(size: 11, weight: .medium))
                 }
-                .buttonStyle(SecondaryButtonStyle())
+                .buttonStyle(MenuFooterButtonStyle())
                 .accessibilityLabel(tr("退出 Leaf"))
             }
         }
@@ -744,6 +740,59 @@ private struct MenuGauge<Accessory: View>: View {
         .padding(10)
         .frame(maxWidth: .infinity, minHeight: 108, maxHeight: 108, alignment: .topLeading)
         .modifier(MenuCardSurface())
+    }
+}
+
+private struct MenuNetworkGauge: View {
+    let downloadRate: Int64
+    let uploadRate: Int64
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.down")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(ForestPalette.forest)
+                    Text(tr("网络下载"))
+                        .font(.system(size: 11, weight: .semibold))
+                        .foregroundStyle(ForestPalette.secondaryInk)
+                        .lineLimit(1)
+                }
+                Text(formattedRate(downloadRate))
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .foregroundStyle(ForestPalette.ink)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                    .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+            }
+            Spacer(minLength: 4)
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 4) {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(ForestPalette.sky)
+                    Text(tr("上传"))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(ForestPalette.secondaryInk)
+                        .lineLimit(1)
+                }
+                Text(formattedRate(uploadRate))
+                    .font(.system(size: 14, weight: .semibold, design: .rounded))
+                    .foregroundStyle(ForestPalette.ink)
+                    .monospacedDigit()
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.7)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, minHeight: 108, maxHeight: 108, alignment: .topLeading)
+        .modifier(MenuCardSurface())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("网络下载"))
+        .accessibilityValue("\(formattedRate(downloadRate)) · \(tr("上传")) \(formattedRate(uploadRate))")
     }
 }
 
@@ -1074,6 +1123,28 @@ private struct MenuIconTile: View {
         }
         .frame(maxWidth: .infinity, minHeight: 68, maxHeight: 68)
         .contentShape(Rectangle())
+    }
+}
+
+/// Quiet footer buttons for the menu panel: the primary action gets a soft
+/// moss tint, everything else is plain text so no dark capsule competes with
+/// the cards above.
+private struct MenuFooterButtonStyle: ButtonStyle {
+    var prominent = false
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.system(size: 10, weight: .medium))
+            .foregroundStyle(prominent ? ForestPalette.moss : ForestPalette.secondaryInk)
+            .padding(.horizontal, 10).frame(height: 24)
+            .background {
+                if prominent {
+                    Capsule().fill(ForestPalette.moss.opacity(configuration.isPressed ? 0.22 : 0.12))
+                } else if configuration.isPressed {
+                    Capsule().fill(Color.primary.opacity(0.08))
+                }
+            }
+            .contentShape(Capsule())
     }
 }
 
