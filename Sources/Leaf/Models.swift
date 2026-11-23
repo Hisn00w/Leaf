@@ -185,6 +185,8 @@ enum AppAppearanceMode: String, CaseIterable, Identifiable {
     case light
     case dark
 
+    static let storageKey = "leaf.appearance"
+
     var id: String { rawValue }
 
     var colorScheme: ColorScheme? {
@@ -193,6 +195,23 @@ enum AppAppearanceMode: String, CaseIterable, Identifiable {
         case .light: .light
         case .dark: .dark
         }
+    }
+
+    var nsAppearance: NSAppearance? {
+        switch self {
+        case .system: nil
+        case .light: NSAppearance(named: .aqua)
+        case .dark: NSAppearance(named: .darkAqua)
+        }
+    }
+
+    static var stored: AppAppearanceMode {
+        AppAppearanceMode(rawValue: UserDefaults.standard.string(forKey: storageKey) ?? "") ?? .dark
+    }
+
+    @MainActor
+    func applyToApplication() {
+        NSApp?.appearance = nsAppearance
     }
 }
 

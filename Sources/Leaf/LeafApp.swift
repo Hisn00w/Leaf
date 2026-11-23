@@ -38,9 +38,9 @@ struct LeafApp: App {
 
 private struct LeafMainContent: View {
     let services: AppServices
-    @AppStorage("leaf.appearance") private var appearanceRaw = AppAppearanceMode.dark.rawValue
-    private var preferredColorScheme: ColorScheme? {
-        AppAppearanceMode(rawValue: appearanceRaw)?.colorScheme
+    @AppStorage(AppAppearanceMode.storageKey) private var appearanceRaw = AppAppearanceMode.dark.rawValue
+    private var appearanceMode: AppAppearanceMode {
+        AppAppearanceMode(rawValue: appearanceRaw) ?? .dark
     }
     var body: some View {
         RootView()
@@ -56,7 +56,7 @@ private struct LeafMainContent: View {
                 minHeight: LeafWindowLayout.minimumSize.height,
                 alignment: .topLeading
             )
-            .modifier(PreferredAppearance(scheme: preferredColorScheme))
+            .modifier(PreferredAppearance(mode: appearanceMode))
             .background(MainWindowRegistration())
     }
 }
@@ -64,6 +64,7 @@ private struct LeafMainContent: View {
 @MainActor
 private final class LeafApplicationDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        AppAppearanceMode.stored.applyToApplication()
         StatusBarItemController.shared.configure(services: AppServices.shared)
         MenuBarOnlyController.shared.createMainWindow = {
             LeafHostingWindow.make(rootView: LeafMainContent(services: AppServices.shared))
@@ -212,10 +213,10 @@ private struct StatusBarPanelHost: View {
     let maximumHeight: CGFloat
     let onHeightChange: @MainActor (CGFloat) -> Void
     @State private var contentHeight: CGFloat = 460
-    @AppStorage("leaf.appearance") private var appearanceRaw = AppAppearanceMode.dark.rawValue
+    @AppStorage(AppAppearanceMode.storageKey) private var appearanceRaw = AppAppearanceMode.dark.rawValue
 
-    private var preferredColorScheme: ColorScheme? {
-        AppAppearanceMode(rawValue: appearanceRaw)?.colorScheme
+    private var appearanceMode: AppAppearanceMode {
+        AppAppearanceMode(rawValue: appearanceRaw) ?? .dark
     }
 
     var body: some View {
@@ -228,7 +229,7 @@ private struct StatusBarPanelHost: View {
                 .environmentObject(services.screenCleaning)
                 .environmentObject(services.screenUtility)
                 .environmentObject(services.volumeEject)
-                .modifier(PreferredAppearance(scheme: preferredColorScheme))
+                .modifier(PreferredAppearance(mode: appearanceMode))
                 .background {
                     GeometryReader { proxy in
                         Color.clear.preference(key: MenuPanelHeightPreferenceKey.self, value: proxy.size.height)
@@ -282,14 +283,22 @@ private struct MenuPanelHeightPreferenceKey: PreferenceKey {
 /// Applying `preferredColorScheme(nil)` still publishes a scene preference.
 /// That preference does not compare equal across updates, so the window host
 /// schedules another transaction and the main thread never returns to events.
+/// Syncing `NSApp.appearance` ensures AppKit-backed `ForestPalette` colors and
+/// `LeafHostingWindow` windows resolve the chosen theme immediately.
 private struct PreferredAppearance: ViewModifier {
-    let scheme: ColorScheme?
+    let mode: AppAppearanceMode
 
     func body(content: Content) -> some View {
-        if let scheme {
-            content.preferredColorScheme(scheme)
-        } else {
-            content
+        Group {
+            if let scheme = mode.colorScheme {
+                content.preferredColorScheme(scheme)
+            } else {
+                content
+            }
+        }
+        .onAppear { mode.applyToApplication() }
+        .onChange(of: mode) { _, newMode in
+            newMode.applyToApplication()
         }
     }
 }
