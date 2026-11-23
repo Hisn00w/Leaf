@@ -49,7 +49,7 @@ final class ScrollbarAppearanceTests: XCTestCase {
     func testRootScrollViewDoesNotInstallVerticalScroller() {
         _ = NSApplication.shared
         let window = makeWindow()
-        defer { window.contentView = nil; window.close() }
+        defer { window.contentView = nil }
 
         XCTAssertEqual(AppSection.allCases.count, 9, "input domain must cover the nine functional sections")
 
@@ -102,7 +102,7 @@ final class ScrollbarAppearanceTests: XCTestCase {
     func testWeChatAttachmentListDoesNotInstallVerticalScroller() {
         _ = NSApplication.shared
         let window = makeWindow()
-        defer { window.contentView = nil; window.close() }
+        defer { window.contentView = nil }
 
         let listViewport: CGFloat = 340
         for size in Self.windowSizes {
@@ -139,12 +139,11 @@ final class ScrollbarAppearanceTests: XCTestCase {
     func testContentOnePointTallerThanViewportInstallsNoScroller() {
         _ = NSApplication.shared
         let window = makeWindow()
-        defer { window.contentView = nil; window.close() }
-
         let size = NSSize(width: 680, height: 520)      // minimum window = smallest viewport
         let viewportHeight = size.height - 84           // 436pt
         let viewport = NSView()
         let host = NSHostingView(rootView: RootScrollReplica(section: .clean, contentHeight: viewportHeight + 1, viewport: viewport))
+        defer { window.contentView = nil }
         layout(host, in: window, size: size)
 
         guard let scrollView = descendants(of: host, NSScrollView.self).first else {
