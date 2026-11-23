@@ -21,9 +21,23 @@
   macOS 14+ · SwiftUI
 </p>
 
+<p align="center">
+  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg">
+    <img src="https://img.shields.io/badge/Télécharger-Leaf%20v0.1.0%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Télécharger Leaf DMG">
+  </a>
+  <a href="https://github.com/Hisn00w/Leaf/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="Dernière version">
+  </a>
+</p>
+
 ---
 
 Leaf est un utilitaire macOS natif pour nettoyer les caches, examiner les logiciels installés, lancer des tâches d’entretien, cartographier l’espace disque et suivre l’état du système en direct. L’interface suit la langue du système par défaut et peut être changée dans Réglages.
+
+## Téléchargement
+
+- **Téléchargement direct** : [Leaf-0.1.0.dmg](https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg) (macOS 14+)
+- **Toutes les versions** : [GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
 
 ## Fonctions
 

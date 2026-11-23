@@ -21,9 +21,23 @@
   macOS 14+ · SwiftUI
 </p>
 
+<p align="center">
+  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg">
+    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.0%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf DMG をダウンロード">
+  </a>
+  <a href="https://github.com/Hisn00w/Leaf/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="最新リリース">
+  </a>
+</p>
+
 ---
 
 Leaf は、キャッシュの整理、インストール済みソフトウェアの確認、メンテナンスの実行、ディスク使用状況の把握、システムのリアルタイム監視を行うネイティブな macOS アプリです。表示言語は初期設定で macOS に従い、設定から切り替えられます。
+
+## ダウンロード
+
+- **直接ダウンロード**：[Leaf-0.1.0.dmg](https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg)（macOS 14+）
+- **すべてのリリース**：[GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
 
 ## 機能
 

@@ -21,9 +21,29 @@
   macOS 14+ · SwiftUI
 </p>
 
+<p align="center">
+  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg">
+    <img src="https://img.shields.io/badge/下載-Leaf%20v0.1.0%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="下載 Leaf DMG">
+  </a>
+  <a href="https://github.com/Hisn00w/Leaf/releases/latest">
+    <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="最新版本">
+  </a>
+</p>
+
 ---
 
 Leaf 是一款原生 macOS 維護工具，用來清理快取、查看已安裝軟體、執行維護工作、分析磁碟占用，並監視即時系統狀態。介面預設跟隨系統語言，也可在設定中切換。
+
+## 下載安裝
+
+- **直接下載安裝檔**：[Leaf-0.1.0.dmg](https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg)（macOS 14+）
+- **所有版本**：[GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
+
+雙擊開啟 `.dmg`，將 `Leaf.app` 拖入「應用程式（`Applications`）」即可。由於目前發布版為 ad-hoc 簽章，首次開啟若遇系統安全提示，可在終端機執行：
+
+```sh
+xattr -dr com.apple.quarantine /Applications/Leaf.app
+```
 
 ## 功能
 
