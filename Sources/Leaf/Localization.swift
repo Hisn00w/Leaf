@@ -362,10 +362,10 @@ enum AppLocalization {
         return result
     }
 
-    private static let germanPhrases = phrases(from: L10n.german)
-    private static let frenchPhrases = phrases(from: L10n.french)
-    private static let japanesePhrases = phrases(from: L10n.japanese)
-    private static let koreanPhrases = phrases(from: L10n.korean)
+    private static let germanPhrases = phrases(from: L10n.german).merging(L10n.germanPhrases) { direct, _ in direct }
+    private static let frenchPhrases = phrases(from: L10n.french).merging(L10n.frenchPhrases) { direct, _ in direct }
+    private static let japanesePhrases = phrases(from: L10n.japanese).merging(L10n.japanesePhrases) { direct, _ in direct }
+    private static let koreanPhrases = phrases(from: L10n.korean).merging(L10n.koreanPhrases) { direct, _ in direct }
 
     static func text(_ source: String) -> String {
         switch LanguageStore.shared.code {
@@ -392,6 +392,7 @@ enum AppLocalization {
     }
 
     private static let englishPhrases: [String: String] = [
+        "渲染模式": "Rendering", "显示缩放": "Scaling", "物理像素": "Pixels", "%d × %d px": "%d × %d px",
         "所选附件正在使用、已变化或无法确认状态，已保留。请稍后重新扫描。": "Selected attachments are in use, changed, or could not be verified. They were preserved. Scan again later.",
         "微信运行中也可扫描；清理时会跳过正在使用或已经变化的附件。": "You can scan while WeChat is running. Attachments in use or changed since scanning are skipped during cleanup.",
         "已下载的应用更新缓存，可重新下载": "Downloaded app update cache; can be downloaded again",
@@ -972,6 +973,7 @@ enum AppLocalization {
     ]
 
     private static let traditionalPhrases: [String: String] = [
+        "渲染模式": "算繪模式", "显示缩放": "顯示縮放", "物理像素": "像素", "%d × %d px": "%d × %d px",
         "所选附件正在使用、已变化或无法确认状态，已保留。请稍后重新扫描。": "所選附件正在使用、已變更或無法確認狀態，已保留。請稍後重新掃描。",
         "微信运行中也可扫描；清理时会跳过正在使用或已经变化的附件。": "微信執行中也可掃描；清理時會略過正在使用或已變更的附件。",
         "已下载的应用更新缓存，可重新下载": "已下載的應用程式更新快取，可重新下載",

@@ -669,10 +669,16 @@ struct DisplayPage: View {
             ViewThatFits(in: .horizontal) {
                 HStack(spacing: 28) {
                     displayIllustration(display).frame(width: 220)
-                    displaySummary(display).frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(alignment: .center, spacing: 24) {
+                        displaySummary(display)
+                        Spacer(minLength: 0)
+                        displayFactGrid(display)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 VStack(alignment: .leading, spacing: 18) {
                     displaySummary(display)
+                    displayFactGrid(display)
                 }
             }
             Divider().overlay(ForestPalette.border)
@@ -691,12 +697,38 @@ struct DisplayPage: View {
                 }
             }
             if !display.canToggleHiDPIAtCurrentResolution {
-                Text(tr("当前分辨率没有成对的 HiDPI / LoDPI 模式，请选择其他分辨率。"))
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                Label(tr("当前分辨率没有成对的 HiDPI / LoDPI 模式，请选择其他分辨率。"), systemImage: "exclamationmark.circle.fill")
+                    .font(.system(size: 11)).foregroundStyle(ForestPalette.straw)
             }
         }
         .padding(24)
         .modifier(GlassCardSurface(cornerRadius: 24, tint: ForestPalette.forest))
+    }
+
+    /// Key facts about the active mode, so the hero card carries information
+    /// across its full width instead of leaving the right side empty.
+    private func displayFactGrid(_ display: DisplayScaleDisplay) -> some View {
+        let mode = display.currentMode
+        let rendering = mode.map { $0.isHiDPI ? "HiDPI" : "LoDPI" } ?? "—"
+        let scale = mode?.isHiDPI == true ? "2×" : "1×"
+        let refresh = mode?.refreshLabel ?? tr("可变")
+        let pixels = mode.map { String(format: tr("%d × %d px"), $0.pixelWidth, $0.pixelHeight) } ?? "—"
+        return Grid(alignment: .leading, horizontalSpacing: 22, verticalSpacing: 12) {
+            GridRow { displayFact(tr("渲染模式"), value: rendering); displayFact(tr("刷新率"), value: refresh) }
+            GridRow { displayFact(tr("显示缩放"), value: scale); displayFact(tr("物理像素"), value: pixels) }
+        }
+        .fixedSize()
+    }
+
+    private func displayFact(_ title: String, value: String) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title)
+                .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+            Text(value)
+                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .monospacedDigit().foregroundStyle(ForestPalette.ink)
+                .lineLimit(1)
+        }
     }
 
     private func displayIllustration(_ display: DisplayScaleDisplay) -> some View {
@@ -706,14 +738,9 @@ struct DisplayPage: View {
                     .fill(LinearGradient(colors: [ForestPalette.forest.opacity(0.20), ForestPalette.moss.opacity(0.06)],
                                          startPoint: .topLeading, endPoint: .bottomTrailing))
                 RoundedRectangle(cornerRadius: 12).strokeBorder(ForestPalette.forest.opacity(0.4), lineWidth: 2)
-                VStack(spacing: 10) {
-                    Image(systemName: "leaf.fill").font(.system(size: 27)).foregroundStyle(ForestPalette.forest)
-                    Text(display.currentResolution ?? "—")
-                        .font(.system(size: 17, weight: .semibold, design: .rounded)).monospacedDigit()
-                        .foregroundStyle(ForestPalette.ink)
-                }
+                Image(systemName: "leaf.fill").font(.system(size: 27)).foregroundStyle(ForestPalette.forest)
             }
-            .frame(height: 128)
+            .frame(height: 108)
             Rectangle().fill(ForestPalette.forest.opacity(0.35)).frame(width: 28, height: 12)
             Capsule().fill(ForestPalette.forest.opacity(0.35)).frame(width: 74, height: 4)
         }
@@ -725,10 +752,11 @@ struct DisplayPage: View {
             HStack(spacing: 12) {
                 Label(displayName(display), systemImage: display.isBuiltIn ? "laptopcomputer" : "display")
                     .font(.system(size: 14, weight: .semibold)).foregroundStyle(ForestPalette.secondaryInk)
-                Spacer(minLength: 0)
                 if display.isMain {
                     Label(tr("主显示器"), systemImage: "menubar.rectangle")
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(ForestPalette.forest)
+                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(ForestPalette.forest)
+                        .padding(.horizontal, 9).padding(.vertical, 4)
+                        .background(ForestPalette.forest.opacity(0.12), in: Capsule())
                 } else {
                     Button(tr("设为主显示器")) { controller.setMainDisplay(display) }
                         .buttonStyle(SecondaryButtonStyle())
@@ -739,60 +767,26 @@ struct DisplayPage: View {
                 .font(.system(size: 34, weight: .semibold, design: .rounded))
                 .monospacedDigit().foregroundStyle(ForestPalette.ink)
                 .lineLimit(1).minimumScaleFactor(0.65)
-            if let current = display.currentMode {
-                HStack(spacing: 10) {
-                    Text(current.isHiDPI ? "HiDPI" : "LoDPI")
-                        .font(.system(size: 11, weight: .semibold)).foregroundStyle(ForestPalette.forest)
-                        .padding(.horizontal, 10).padding(.vertical, 5)
-                        .background(ForestPalette.forest.opacity(0.12), in: Capsule())
-                    Text(current.refreshLabel ?? tr("可变"))
-                    Text("\(current.pixelWidth) × \(current.pixelHeight) px")
-                }
-                .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
-            }
         }
         .fixedSize(horizontal: false, vertical: true)
     }
 
+    /// Same segmented control the mode scope uses, so a disabled segment no
+    /// longer shows as the brightest element on the card.
     private func renderModeChoices(_ display: DisplayScaleDisplay) -> some View {
-        HStack(spacing: 3) {
-            renderModeButton(
-                title: "HiDPI",
-                enabled: true,
-                selected: display.isHiDPI == true,
-                canChange: display.canToggleHiDPIAtCurrentResolution
-            )
-            renderModeButton(
-                title: tr("标准渲染"),
-                enabled: false,
-                selected: display.isHiDPI == false,
-                canChange: display.canToggleHiDPIAtCurrentResolution
-            )
-        }
-        .padding(4)
-        .background(ForestPalette.forest.opacity(0.07), in: Capsule())
-    }
-
-    private func renderModeButton(title: String, enabled: Bool, selected: Bool, canChange: Bool) -> some View {
-        Button {
-            guard !selected else { return }
-            pendingHiDPI = enabled
-        } label: {
-            Text(title)
-                .font(.system(size: 10, weight: .semibold))
-                .foregroundStyle(selected ? .white : ForestPalette.ink.opacity(0.78))
-                .padding(.horizontal, 13)
-                .frame(minHeight: 34)
-                .background {
-                    if selected {
-                        Capsule().fill(ForestPalette.forest)
-                    }
-                }
-                .contentShape(Capsule())
-        }
-        .buttonStyle(.plain)
-        .disabled(!canChange || controller.isApplying)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        let canChange = display.canToggleHiDPIAtCurrentResolution && !controller.isApplying
+        return LeafSegments(
+            selection: Binding(
+                get: { display.isHiDPI != false },
+                set: { guard $0 != (display.isHiDPI != false) else { return }; pendingHiDPI = $0 }
+            ),
+            choices: [
+                LeafChoice(id: true, title: "HiDPI", help: tr("Retina 渲染")),
+                LeafChoice(id: false, title: tr("标准渲染"), help: tr("标准渲染"))
+            ],
+            isEnabled: canChange
+        )
+        .frame(width: 240)
     }
 
     private func modeSection(_ display: DisplayScaleDisplay) -> some View {
@@ -843,6 +837,22 @@ struct DisplayPage: View {
         return result
     }
 
+    /// Soft green capsule used by every menu in this card (resolution,
+    /// refresh rate), so the controls share one shape.
+    private func menuCapsuleLabel(_ text: String) -> some View {
+        HStack(spacing: 6) {
+            Text(text)
+            Image(systemName: "chevron.up.chevron.down")
+                .font(.system(size: 8, weight: .semibold))
+        }
+        .font(.system(size: 11, weight: .semibold))
+        .monospacedDigit()
+        .foregroundStyle(ForestPalette.forest)
+        .padding(.horizontal, 11)
+        .padding(.vertical, 7)
+        .background(ForestPalette.forest.opacity(0.09), in: Capsule())
+    }
+
     private func resolutionSlider(_ display: DisplayScaleDisplay) -> some View {
         let modes = resolutionSliderModes
         let selectedMode = resolutionSliderSelectedMode
@@ -863,17 +873,10 @@ struct DisplayPage: View {
                             }
                             .disabled(mode.isCurrent || controller.isApplying)
                         }
-                    } label: {
-                        HStack(spacing: 6) {
-                            Text(selectedMode.resolution)
-                            Image(systemName: "chevron.down").font(.system(size: 10, weight: .semibold))
-                        }
-                    }
+                    } label: { menuCapsuleLabel(selectedMode.resolution) }
                     .menuStyle(.borderlessButton).fixedSize()
                     .accessibilityLabel(tr("分辨率"))
-                        .font(.system(size: 15, weight: .semibold, design: .rounded))
-                        .monospacedDigit()
-                        .foregroundStyle(ForestPalette.ink)
+                        .accessibilityValue(selectedMode.resolution)
                     if selectedMode.isDefault || selectedMode.isNative {
                         Text(tr(selectedMode.isDefault ? "默认" : "原生"))
                             .font(.system(size: 10, weight: .semibold)).foregroundStyle(ForestPalette.forest)
@@ -906,18 +909,6 @@ struct DisplayPage: View {
             .accessibilityLabel(tr("分辨率"))
             .accessibilityValue(selectedMode?.resolution ?? tr("未知分辨率"))
             .accessibilityHint(tr("拖动滑块预览分辨率，松开后确认切换。"))
-
-            GeometryReader { geometry in
-                ForEach(Array(modes.enumerated()), id: \.element.id) { index, mode in
-                    let reference = mode.isDefault || mode.isNative
-                    Circle()
-                        .fill(reference ? ForestPalette.forest : ForestPalette.secondaryInk.opacity(0.45))
-                        .frame(width: reference ? 6 : 3, height: reference ? 6 : 3)
-                        .position(x: 8 + (geometry.size.width - 16) * CGFloat(index) / CGFloat(max(modes.count - 1, 1)), y: 4)
-                }
-            }
-            .frame(height: 8)
-            .accessibilityHidden(true)
 
             HStack(spacing: 12) {
                 ForEach(referenceModes(display)) { reference in
@@ -969,18 +960,7 @@ struct DisplayPage: View {
                         }
                         .disabled(mode.isCurrent || controller.isApplying)
                     }
-                } label: {
-                    HStack(spacing: 7) {
-                        Text(currentMode.refreshLabel ?? tr("可变"))
-                        Image(systemName: "chevron.up.chevron.down")
-                            .font(.system(size: 8, weight: .semibold))
-                    }
-                    .font(.system(size: 11, weight: .semibold))
-                    .foregroundStyle(ForestPalette.forest)
-                    .padding(.horizontal, 11)
-                    .padding(.vertical, 8)
-                    .background(ForestPalette.forest.opacity(0.09), in: Capsule())
-                }
+                } label: { menuCapsuleLabel(currentMode.refreshLabel ?? tr("可变")) }
                 .menuStyle(.borderlessButton)
                 .accessibilityLabel(tr("刷新率"))
                 .accessibilityValue(currentMode.refreshLabel ?? tr("可变"))

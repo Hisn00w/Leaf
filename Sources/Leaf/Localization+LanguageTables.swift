@@ -111,6 +111,12 @@ extension L10n {
         .displaySliderContext: "Der Regler bevorzugt den aktuellen Darstellungsstil. Alle Größen kommen von macOS."
     ]
 
+    /// Direct phrase translations keyed by the Simplified Chinese source, for
+    /// strings that have no typed `Plain` case (falls back to English).
+    static let germanPhrases: [String: String] = [
+        "渲染模式": "Darstellung", "显示缩放": "Skalierung", "物理像素": "Pixel", "%d × %d px": "%d × %d px"
+    ]
+
     static let french: [Plain: String] = [
         .tagline: "Atelier d’entretien Mac",
         .localOnly: "Reste sur ce Mac",
@@ -219,6 +225,12 @@ extension L10n {
         .displayVariableRefresh: "Variable",
         .displaySliderHint: "Faites glisser pour prévisualiser une résolution, puis relâchez pour confirmer.",
         .displaySliderContext: "Le curseur privilégie le style de rendu actuel. Toutes les tailles sont fournies par macOS."
+    ]
+
+    /// Direct phrase translations keyed by the Simplified Chinese source, for
+    /// strings that have no typed `Plain` case (falls back to English).
+    static let frenchPhrases: [String: String] = [
+        "渲染模式": "Rendu", "显示缩放": "Échelle", "物理像素": "Pixels", "%d × %d px": "%d × %d px"
     ]
 
     static let japanese: [Plain: String] = [
@@ -331,6 +343,12 @@ extension L10n {
         .displaySliderContext: "可能な場合は現在の描画方式を維持します。表示サイズは macOS が提供します。"
     ]
 
+    /// Direct phrase translations keyed by the Simplified Chinese source, for
+    /// strings that have no typed `Plain` case (falls back to English).
+    static let japanesePhrases: [String: String] = [
+        "渲染模式": "レンダリング", "显示缩放": "スケーリング", "物理像素": "ピクセル", "%d × %d px": "%d × %d px"
+    ]
+
     static let korean: [Plain: String] = [
         .tagline: "Mac 점검 작업실",
         .localOnly: "이 Mac에서만 처리",
@@ -439,5 +457,11 @@ extension L10n {
         .displayVariableRefresh: "가변",
         .displaySliderHint: "슬라이더를 드래그해 해상도를 미리 보고 놓은 뒤 변경을 확인하세요.",
         .displaySliderContext: "가능하면 현재 렌더링 방식을 우선 유지합니다. 모든 크기는 macOS에서 제공됩니다."
+    ]
+
+    /// Direct phrase translations keyed by the Simplified Chinese source, for
+    /// strings that have no typed `Plain` case (falls back to English).
+    static let koreanPhrases: [String: String] = [
+        "渲染模式": "렌더링", "显示缩放": "스케일링", "物理像素": "픽셀", "%d × %d px": "%d × %d px"
     ]
 }
