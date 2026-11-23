@@ -1,0 +1,42 @@
+name: Feature request
+description: Suggest a capability to add or change in Leaf.
+title: "[Feature] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the situation. Cleanup, uninstall, and disk tidy should keep moving files to the Trash, and should ask for confirmation before doing so.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What is missing, or what is awkward about the current behavior.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed change
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Clean
+        - Software
+        - Optimize
+        - Disk
+        - Status
+        - Menu bar
+        - Settings
+        - Other
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives
+      description: Other approaches you considered and did not choose. Optional.

@@ -1,0 +1,72 @@
+name: Bug report
+description: Leaf behaved unexpectedly or failed while running.
+title: "[Bug] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Describe the steps that reproduce the problem. Do not include chat contents, secrets, usernames inside full file paths, or private data from a diagnostics report.
+  - type: textarea
+    id: what-happened
+    attributes:
+      label: What happened
+      description: The actual result, and the result you expected.
+      placeholder: After confirming cleanup, the selected cache was not moved to the Trash.
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Open Clean
+        2. Scan common caches
+        3. Select one item and confirm moving it to the Trash
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Clean
+        - Software
+        - Optimize
+        - Disk
+        - Status
+        - Menu bar
+        - Settings
+        - Other
+    validations:
+      required: true
+  - type: input
+    id: leaf-version
+    attributes:
+      label: Leaf version
+      description: The version shown in Settings → About, or the app version.
+      placeholder: "0.1.0"
+    validations:
+      required: true
+  - type: input
+    id: macos-version
+    attributes:
+      label: macOS version
+      placeholder: "macOS 15.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: mac
+    attributes:
+      label: Mac type
+      options:
+        - Apple silicon
+        - Intel
+        - Not sure
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Additional context
+      description: The error text, what a screenshot would show, or steps you already tried. Optional.

@@ -1,0 +1,1201 @@
+import AppKit
+import SwiftUI
+
+struct AIPage: View {
+    @EnvironmentObject private var model: LeafModel
+    @State private var showTrashConfirmation = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            pageHeader
+            scanOptions
+
+            if let message = model.aiMessage, !(model.hasScannedAI && model.aiDataRecords.isEmpty) {
+                HStack(spacing: 8) {
+                    Image(systemName: model.aiDataRecords.isEmpty ? "info.circle" : "checkmark.circle")
+                        .foregroundStyle(model.aiDataRecords.isEmpty ? ForestPalette.straw : ForestPalette.forest)
+                    Text(message)
+                        .font(.system(size: 10))
+                        .foregroundStyle(ForestPalette.secondaryInk)
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 4)
+            }
+
+            if !model.hasScannedAI {
+                scanPrompt
+            } else if model.aiDataRecords.isEmpty {
+                noResults
+            } else {
+                VStack(alignment: .leading, spacing: 8) {
+                    HStack {
+                        Text(tr("已识别数据"))
+                            .font(.system(size: 13, weight: .semibold))
+                            .foregroundStyle(ForestPalette.ink)
+                        Text(String(format: tr("%d 项"), model.aiDataRecords.count))
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .foregroundStyle(ForestPalette.secondaryInk)
+                        Text(String(format: tr("已选 %d 项"), model.selectedAIItems.count))
+                            .font(.system(size: 10, weight: .medium, design: .rounded))
+                            .foregroundStyle(ForestPalette.secondaryInk)
+                        Spacer()
+                        Button { showTrashConfirmation = true } label: {
+                            Label(tr("整理所选项目"), systemImage: "trash")
+                        }
+                            .buttonStyle(PrimaryButtonStyle())
+                            .disabled(model.selectedAIItems.isEmpty || model.isCleaningAI || model.isScanning)
+                    }
+                    ForEach(model.aiDataRecords) { record in
+                        let selected = model.selectedAIItems.contains(record.url)
+                        HStack(spacing: 11) {
+                            Button { model.toggleAIItem(record) } label: {
+                                Image(systemName: record.canMoveToTrash ? (selected ? "checkmark.square.fill" : "square") : "lock.fill")
+                                    .foregroundStyle(record.canMoveToTrash && selected ? ForestPalette.forest : ForestPalette.secondaryInk)
+                            }.buttonStyle(.plain).disabled(!record.canMoveToTrash)
+                            Image(systemName: record.canMoveToTrash ? "leaf.fill" : "leaf")
+                                .font(.system(size: 13)).foregroundStyle(ForestPalette.moss)
+                            VStack(alignment: .leading, spacing: 3) {
+                                HStack(spacing: 8) {
+                                    Text(record.tool).font(.system(size: 12, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                                    Text(record.category).font(.system(size: 9, weight: .medium)).foregroundStyle(ForestPalette.forest)
+                                }
+                                Text(record.url.path).font(.system(size: 9, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
+                                Text(record.risk).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+                                if let snapshot = record.sessionSnapshot {
+                                    Text(snapshot.modified, style: .date).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+                                }
+                            }
+                            Spacer()
+                            VStack(alignment: .trailing, spacing: 3) {
+                                Text(formattedBytes(record.size)).font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                Text(String(format: tr("%d 项"), record.itemCount)).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+                            }.foregroundStyle(ForestPalette.ink)
+                        }
+                        .padding(13).background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 13))
+                        .overlay(RoundedRectangle(cornerRadius: 13).stroke(ForestPalette.border, lineWidth: 1))
+                        .contextMenu {
+                            Button(tr("在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting([record.url]) }
+                            Button(tr("复制路径")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(record.url.path, forType: .string) }
+                        }
+                    }
+                }
+            }
+        }
+        .animation(.easeInOut(duration: 0.18), value: model.hasScannedAI)
+        .confirmationDialog(tr("将所选 AI 数据移入废纸篓？"), isPresented: $showTrashConfirmation, titleVisibility: .visible) {
+            Button(tr("移入废纸篓"), role: .destructive) { model.moveSelectedAIDataToTrash() }
+            Button(tr("取消"), role: .cancel) { }
+        } message: {
+            Text(tr("所选会话及关联目录会从原位置移走，可能从工具历史中消失。可从废纸篓放回原路径；数据库和 worktree 不会改动。") + "\n\n" + model.aiDataRecords.filter { model.selectedAIItems.contains($0.url) }.map { $0.url.path }.joined(separator: "\n"))
+        }
+    }
+
+    private var pageHeader: some View {
+        HStack(spacing: 11) {
+            Image(systemName: "point.3.connected.trianglepath.dotted")
+                .font(.system(size: 17, weight: .medium))
+                .foregroundStyle(ForestPalette.forest)
+                .frame(width: 38, height: 38)
+                .background(ForestPalette.moss.opacity(0.13), in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 3) {
+                Text(tr("AI 工具维护"))
+                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                    .foregroundStyle(ForestPalette.ink)
+                Text(tr("检查已识别的缓存与旧会话，文件内容不会被读取。"))
+                    .font(.system(size: 10))
+                    .foregroundStyle(ForestPalette.secondaryInk)
+                    .lineLimit(1)
+            }
+
+            Spacer(minLength: 12)
+
+            Button { Task { await model.scanAIData() } } label: {
+                HStack(spacing: 7) {
+                    if model.isScanning {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: "arrow.clockwise")
+                    }
+                    Text(model.isScanning ? tr("正在读取…") : tr("扫描 AI 工具数据"))
+                }
+            }
+            .buttonStyle(PrimaryButtonStyle())
+            .disabled(model.isScanning || model.isCleaningAI)
+        }
+    }
+
+    private var scanOptions: some View {
+        HStack(spacing: 12) {
+            Label(tr("会话保留时间"), systemImage: "clock")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(ForestPalette.secondaryInk)
+
+            LeafSelect(
+                label: tr("会话保留时间"),
+                selection: $model.aiConversationAge,
+                choices: [LeafChoice(id: AIConversationAge.keepAll, title: tr("保留全部会话"))]
+                    + AIConversationAge.allCases.filter { $0 != .keepAll }.map {
+                        LeafChoice(id: $0, title: String(format: tr("审阅 %d 天前的会话"), $0.rawValue))
+                    }
+            )
+            .disabled(model.isScanning || model.isCleaningAI)
+            .onChange(of: model.aiConversationAge) { _, _ in
+                if model.hasScannedAI { Task { await model.scanAIData() } }
+            }
+
+            Spacer(minLength: 4)
+
+            Label(tr("只读扫描"), systemImage: "lock.shield")
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(ForestPalette.secondaryInk)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 12))
+        .overlay(RoundedRectangle(cornerRadius: 12).stroke(ForestPalette.border, lineWidth: 1))
+    }
+
+    private var scanPrompt: some View {
+        HStack(spacing: 15) {
+            Image(systemName: "folder.badge.gearshape")
+                .font(.system(size: 22, weight: .regular))
+                .foregroundStyle(ForestPalette.forest)
+                .frame(width: 48, height: 48)
+                .background(ForestPalette.moss.opacity(0.14), in: RoundedRectangle(cornerRadius: 14))
+                .accessibilityHidden(true)
+
+            VStack(alignment: .leading, spacing: 5) {
+                Text(tr("扫描已识别的 AI 工具"))
+                    .font(.system(size: 13, weight: .semibold))
+                    .foregroundStyle(ForestPalette.ink)
+                Text(tr("只读取已知目录名、项目数量与文件大小，不会打开对话内容。"))
+                    .font(.system(size: 10))
+                    .foregroundStyle(ForestPalette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+
+            Spacer(minLength: 12)
+
+            Text(tr("只读扫描"))
+                .font(.system(size: 9, weight: .semibold))
+                .foregroundStyle(ForestPalette.forest)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .background(ForestPalette.moss.opacity(0.13), in: Capsule())
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).stroke(ForestPalette.border, lineWidth: 1))
+    }
+
+    private var noResults: some View {
+        HStack(spacing: 13) {
+            Image(systemName: "leaf")
+                .font(.system(size: 20))
+                .foregroundStyle(ForestPalette.moss)
+                .frame(width: 42, height: 42)
+                .background(ForestPalette.moss.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
+                .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(tr("没有发现已识别的数据"))
+                    .font(.system(size: 12, weight: .semibold))
+                    .foregroundStyle(ForestPalette.ink)
+                Text(model.aiMessage ?? tr("当前用户目录中没有匹配项。"))
+                    .font(.system(size: 10))
+                    .foregroundStyle(ForestPalette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(15)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).stroke(ForestPalette.border, lineWidth: 1))
+    }
+}
+
+struct StatusPage: View {
+    @EnvironmentObject private var model: LeafModel
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 14) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 4), spacing: 10) {
+                MetricCard(
+                    title: tr("CPU"),
+                    value: percent(model.cpuUsage),
+                    detail: tr("总体使用率"),
+                    symbol: "cpu",
+                    tint: ForestPalette.clay,
+                    secondaryMetric: "GPU \(model.gpuUsage.map(percent) ?? "—")",
+                    secondaryTint: ForestPalette.forest
+                )
+                MetricCard(title: tr("内存"), value: formattedMemory(model.memoryUsed), detail: String(format: tr("共 %@"), formattedMemory(model.memoryTotal)), symbol: "memorychip", tint: ForestPalette.moss)
+                MetricCard(title: tr("磁盘"), value: formattedBytes(model.diskUsed), detail: String(format: tr("共 %@"), formattedBytes(model.diskTotal)), symbol: "internaldrive", tint: ForestPalette.straw)
+                MetricCard(title: tr("网络下载"), value: formattedRate(model.networkDownloadRate), detail: String(format: tr("上传 %@/s"), formattedBytes(model.networkUploadRate)), symbol: "network", tint: ForestPalette.forest)
+            }
+
+            EqualHeightColumns(spacing: 10) {
+                BatteryStatusCard(cpuUsage: model.cpuUsage)
+                VStack(spacing: 10) {
+                    if model.shouldShowFanControls {
+                        hardwareCard
+                        FanDriveCard()
+                    } else {
+                        hardwareCard.frame(maxHeight: .infinity, alignment: .top)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+            }
+            AccessoryBatteryCard()
+            StatusProcessTable()
+        }
+        .onAppear {
+            model.refreshHardwareTelemetry()
+            model.refreshAccessoryBatteries()
+        }
+    }
+
+    private var hardwareCard: some View {
+        HardwareSensorCard(
+            telemetry: model.hardwareTelemetry,
+            batteryTemperature: model.batteryTemperature
+        )
+    }
+}
+
+struct FanDriveCard: View {
+    @EnvironmentObject private var model: LeafModel
+
+    private var rpmSummary: String {
+        guard let fans = model.hardwareTelemetry?.fans, !fans.isEmpty else { return tr("未公开") }
+        return fans.map { "\($0.currentRPM) RPM" }.joined(separator: " · ")
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(spacing: 11) {
+                Image(systemName: "fan.fill").font(.system(size: 15)).foregroundStyle(ForestPalette.forest)
+                    .frame(width: 32, height: 32).background(ForestPalette.forest.opacity(0.08), in: RoundedRectangle(cornerRadius: 9))
+                VStack(alignment: .leading, spacing: 3) {
+                    Text(tr("风扇控制")).font(.system(size: 11, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                    Text(rpmSummary).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(ForestPalette.ink)
+                }
+                Spacer()
+                if model.isAdjustingFans { ProgressView().controlSize(.small) }
+            }
+            LeafSegments(
+                selection: Binding(get: { model.fanDrive }, set: { model.setFanDrive($0) }),
+                choices: FanDrive.allCases.map { LeafChoice(id: $0, title: $0.title, help: $0.help) },
+                isEnabled: !model.isAdjustingFans
+            )
+            if model.fanDrive == .custom { CustomFanRuleControl() }
+            FanRestoreControl()
+            Text(model.fanDriveMessage ?? (model.fanDrive == .custom
+                 ? tr("目标转速会分别限制在每个风扇上报的范围内。到时或退出时交还系统。")
+                 : tr("按每个风扇的最高转速取比例，并限制在它报告的最低与最高转速之间。到时或退出时交还系统。")))
+                .font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+        }
+        .padding(12)
+        // Fill the height proposed by EqualHeightColumns before drawing the
+        // card surface, so its bottom aligns with the adjacent battery card.
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .modifier(GlassCardSurface(cornerRadius: 12))
+    }
+}
+
+struct HistoryPage: View {
+    @EnvironmentObject private var model: LeafModel
+
+    private var cleanupCount: Int { model.activityEvents.filter { $0.kind == .cleanup }.count }
+    private var optimizationCount: Int { model.activityEvents.filter { $0.kind == .optimization }.count }
+    private var recoveredBytes: Int64 { model.activityEvents.filter { $0.kind == .cleanup && $0.succeeded }.reduce(0) { $0 + $1.bytes } }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 15) {
+            HStack(spacing: 17) {
+                Image(systemName: "leaf.arrow.circlepath").font(.system(size: 30, weight: .light)).foregroundStyle(ForestPalette.forest)
+                    .frame(width: 66, height: 66).background(ForestPalette.forest.opacity(0.08), in: RoundedRectangle(cornerRadius: 18))
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(tr("活动记录")).font(.system(size: 20, weight: .semibold, design: .rounded)).foregroundStyle(ForestPalette.ink)
+                    Text(tr("像代码提交一样，回看每次整理和优化。记录保存在本机。"))
+                        .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                }
+                Spacer()
+            }.padding(14).background(ForestPalette.card.opacity(0.75), in: RoundedRectangle(cornerRadius: 14))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(ForestPalette.border, lineWidth: 1))
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
+                MetricCard(title: tr("清理"), value: String(format: tr("%d 次"), cleanupCount), detail: String(format: tr("%@ 已移入废纸篓"), formattedBytes(recoveredBytes)), symbol: "leaf", tint: ForestPalette.moss)
+                MetricCard(title: tr("优化"), value: String(format: tr("%d 次"), optimizationCount), detail: tr("系统维护操作记录"), symbol: "sparkle", tint: ForestPalette.straw)
+                MetricCard(title: tr("全部活动"), value: String(format: tr("%d 条"), model.activityEvents.count), detail: tr("最多保留最近 500 条"), symbol: "clock", tint: ForestPalette.forest)
+            }
+            ActivityHeatmapCard(events: model.activityEvents)
+            if model.activityEvents.isEmpty {
+                EmptyStateCard(title: tr("还没有活动记录"), detail: tr("完成清理或优化后，操作摘要会出现在这条时间线上。"), symbol: "leaf")
+            } else {
+                VStack(spacing: 0) {
+                    ForEach(model.activityEvents) { event in
+                        HStack(alignment: .top, spacing: 12) {
+                            Circle().fill(event.succeeded ? ForestPalette.moss : ForestPalette.clay).frame(width: 8, height: 8).padding(.top, 5)
+                            VStack(alignment: .leading, spacing: 4) {
+                                HStack {
+                                    Text(event.title).font(.system(size: 11, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                                    Spacer()
+                                    Text(event.date.formatted(date: .abbreviated, time: .shortened)).font(.system(size: 9, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk)
+                                }
+                                Text(event.detail).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+                                HStack(spacing: 9) {
+                                    Label(event.kind.localizedName, systemImage: event.kind == .cleanup ? "leaf" : "sparkle")
+                                    Text(String(format: tr("%d 项"), event.itemCount))
+                                    if event.bytes > 0 { Text(formattedBytes(event.bytes)) }
+                                    Text(event.succeeded ? tr("已完成") : tr("需检查")).foregroundStyle(event.succeeded ? ForestPalette.forest : ForestPalette.clay)
+                                }.font(.system(size: 8, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk).padding(.top, 2)
+                            }
+                        }
+                        .padding(.horizontal, 13).padding(.vertical, 11)
+                        Divider().overlay(ForestPalette.border)
+                    }
+                }
+                .background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 13))
+                .overlay(RoundedRectangle(cornerRadius: 13).stroke(ForestPalette.border, lineWidth: 1))
+            }
+        }
+    }
+}
+
+/// Menu content uses one modest radius; the outer window uses a separate,
+/// slightly larger radius. Avoid stacking a material blur on every small card.
+struct MenuCardSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        content
+            .background(ForestPalette.card.opacity(0.72), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(ForestPalette.border.opacity(0.6), lineWidth: 0.5))
+    }
+}
+
+struct MenuBarPanel: View {
+    @EnvironmentObject private var model: LeafModel
+    @ObservedObject private var language = LanguageStore.shared
+    @Environment(\.openWindow) private var openWindow
+    @AppStorage("showMenuBarMetrics") private var showMenuBarMetrics = true
+    @AppStorage("menu.showProcessor") private var showMenuProcessor = true
+    @AppStorage("menu.showMemory") private var showMenuMemory = true
+    @AppStorage("menu.showDisk") private var showMenuDisk = true
+    @AppStorage("menu.showNetwork") private var showMenuNetwork = true
+    @AppStorage("menu.showBattery") private var showMenuBattery = true
+    @AppStorage("menu.showAccessoryBattery") private var showMenuAccessoryBattery = true
+    @AppStorage("menu.showDisplay") private var showMenuDisplay = true
+    @AppStorage("menu.showFan") private var showMenuFan = true
+    @AppStorage("menu.showProcesses") private var showMenuProcesses = true
+    @State private var showsBatteryHarbor = false
+
+    private var hasSelectedMenuContent: Bool {
+        showMenuProcessor || showMenuMemory || showMenuDisk || showMenuNetwork
+            || (showMenuBattery && model.battery.isPresent)
+            || showMenuAccessoryBattery
+            || showMenuDisplay
+            || (showMenuFan && model.shouldShowFanControls)
+            || (showMenuProcesses && !model.processRecords.isEmpty)
+    }
+
+    private var memoryRatio: Double {
+        guard model.memoryTotal > 0 else { return 0 }
+        return min(1, Double(model.memoryUsed) / Double(model.memoryTotal))
+    }
+
+    private var diskFree: Int64 { max(0, model.diskTotal - model.diskUsed) }
+
+    private var diskRatio: Double {
+        guard model.diskTotal > 0 else { return 0 }
+        return min(1, Double(model.diskUsed) / Double(model.diskTotal))
+    }
+
+    var body: some View {
+        Group {
+            if showsBatteryHarbor {
+                BatteryHarborMenuPage(
+                    battery: model.battery,
+                    cpuUsage: model.cpuUsage,
+                    session: model.batterySession,
+                    onBack: { showsBatteryHarbor = false }
+                )
+            } else {
+                menuSummary
+            }
+        }
+        .padding(14)
+        .frame(width: 360)
+        .fixedSize(horizontal: false, vertical: true)
+        .modifier(MenuWindowSurface())
+        .onDisappear { showsBatteryHarbor = false }
+    }
+
+    private var menuSummary: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack(alignment: .firstTextBaseline, spacing: 8) {
+                Image(systemName: "leaf.fill").foregroundStyle(ForestPalette.moss)
+                Text(language.text(.appName)).font(.system(size: 15, weight: .semibold, design: .rounded))
+                Text(menuLoadPhrase(cpu: model.cpuUsage, memory: memoryRatio))
+                    .font(.system(size: 11, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+                Spacer()
+                Text(menuUptime()).font(.system(size: 10, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk)
+            }
+            Text(menuIdentityLine())
+                .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1)
+            if showMenuBarMetrics {
+                let gaugeCount = [showMenuProcessor, showMenuMemory, showMenuDisk, showMenuNetwork].filter { $0 }.count
+                if gaugeCount > 0 {
+                    let gaugeColumns = Array(repeating: GridItem(.flexible(), spacing: 8), count: gaugeCount == 1 ? 1 : 2)
+                    LazyVGrid(columns: gaugeColumns, spacing: 8) {
+                        if showMenuProcessor {
+                            MenuCPUGauge(
+                                cpuUsage: model.cpuUsage,
+                                gpuUsage: model.gpuUsage,
+                                cpuTemperature: model.hardwareTelemetry?.cpuTemperature,
+                                gpuTemperature: model.hardwareTelemetry?.gpuTemperature,
+                                cpuSamples: model.cpuSamples,
+                                gpuSamples: model.gpuSamples
+                            )
+                        }
+                        if showMenuMemory {
+                            MenuGauge(title: tr("内存"), value: percent(memoryRatio), detail: "\(formattedMemory(model.memoryUsed)) / \(formattedMemory(model.memoryTotal))", tint: ForestPalette.straw) {
+                                MenuLevel(fraction: memoryRatio, tint: ForestPalette.straw)
+                            }
+                        }
+                        if showMenuDisk {
+                            MenuGauge(title: tr("可用空间"), value: formattedBytes(diskFree), detail: String(format: tr("已用 %@"), percent(diskRatio)), tint: ForestPalette.moss) {
+                                MenuLevel(fraction: diskRatio, tint: ForestPalette.moss)
+                            }
+                        }
+                        if showMenuNetwork {
+                            MenuGauge(title: tr("网络下载"), value: formattedRate(model.networkDownloadRate), detail: "\(tr("上传")) \(formattedRate(model.networkUploadRate))", tint: ForestPalette.forest) {
+                                MenuLevel(fraction: 0, tint: ForestPalette.forest)
+                            }
+                        }
+                    }
+                }
+                if showMenuBattery, model.battery.isPresent {
+                    Button { showsBatteryHarbor = true } label: {
+                        MenuBarBatteryRow(battery: model.battery)
+                    }
+                    .buttonStyle(.plain)
+                }
+                if showMenuAccessoryBattery {
+                    MenuAccessoryBatteryCard(
+                        accessories: model.accessoryBatteries,
+                        isReading: model.isReadingAccessoryBatteries,
+                        onRefresh: { model.refreshAccessoryBatteries() }
+                    )
+                }
+                if showMenuDisplay { MenuDisplayScalingCard() }
+                if showMenuFan, model.shouldShowFanControls { MenuFanRow() }
+                if showMenuProcesses, !model.processRecords.isEmpty {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(tr("高占用进程")).font(.system(size: 10, weight: .semibold)).foregroundStyle(ForestPalette.secondaryInk)
+                        ForEach(Array(model.processRecords.prefix(5)), id: \.stableID) { process in
+                            HStack(spacing: 8) {
+                                ProcessIcon(pid: process.id, identity: process.identity)
+                                Text(process.name).lineLimit(1).font(.system(size: 11))
+                                Spacer(minLength: 8)
+                                Text(formattedMemory(process.memoryBytes)).font(.system(size: 10, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk)
+                                Text(CPUReadout.percentText(process.cpuPercent) + "%").font(.system(size: 10, weight: .semibold, design: .monospaced)).frame(width: 48, alignment: .trailing)
+                                ProcessStopButton(record: process)
+                            }
+                        }
+                    }
+                    .padding(10)
+                    .modifier(MenuCardSurface())
+                }
+                if !hasSelectedMenuContent {
+                    Text(tr("状态卡片已隐藏，可在设置中重新选择显示内容。"))
+                        .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.vertical, 10)
+                }
+            }
+            MenuActionGrid()
+            HStack {
+                Button {
+                    StatusBarItemController.shared.dismissPanel()
+                    MenuBarOnlyController.shared.openMainWindow()
+                } label: {
+                    Label(tr("打开主窗口"), systemImage: "macwindow")
+                        .font(.system(size: 11, weight: .medium))
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                Spacer(minLength: 0)
+                Button {
+                    NSApplication.shared.terminate(nil)
+                } label: {
+                    Label(tr("退出 Leaf"), systemImage: "power")
+                        .font(.system(size: 11, weight: .medium))
+                }
+                .buttonStyle(SecondaryButtonStyle())
+                .accessibilityLabel(tr("退出 Leaf"))
+            }
+        }
+    }
+
+}
+
+private struct MenuAccessoryBatteryCard: View {
+    let accessories: [AccessoryBattery]
+    let isReading: Bool
+    let onRefresh: () -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 7) {
+            HStack(spacing: 7) {
+                Image(systemName: "battery.75percent")
+                    .font(.system(size: 12, weight: .medium))
+                    .foregroundStyle(ForestPalette.moss)
+                Text(tr("外设电量"))
+                    .font(.system(size: 10, weight: .semibold))
+                    .foregroundStyle(ForestPalette.ink)
+                Spacer(minLength: 4)
+                Text(tr("每 10 分钟刷新"))
+                    .font(.system(size: 8))
+                    .foregroundStyle(ForestPalette.secondaryInk)
+                Button(action: onRefresh) {
+                    Image(systemName: "arrow.clockwise")
+                        .font(.system(size: 9, weight: .medium))
+                        .frame(width: 22, height: 22)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .help(tr("刷新外设电量"))
+                .accessibilityLabel(tr("刷新外设电量"))
+                .disabled(isReading)
+            }
+
+            if accessories.isEmpty {
+                HStack(spacing: 7) {
+                    if isReading {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(systemName: "antenna.radiowaves.left.and.right")
+                            .foregroundStyle(ForestPalette.secondaryInk)
+                    }
+                    Text(isReading ? tr("正在读取外设电量…") : tr("未发现可读取电量的外设"))
+                        .font(.system(size: 9))
+                        .foregroundStyle(ForestPalette.secondaryInk)
+                    Spacer(minLength: 0)
+                }
+                .padding(.vertical, 3)
+            } else {
+                VStack(spacing: 5) {
+                    ForEach(Array(accessories.enumerated()), id: \.element.id) { index, accessory in
+                        if index > 0 { Divider().overlay(ForestPalette.border.opacity(0.7)) }
+                        MenuAccessoryBatteryRow(accessory: accessory)
+                    }
+                }
+            }
+        }
+        .padding(9)
+        .modifier(MenuCardSurface())
+    }
+}
+
+private struct MenuAccessoryBatteryRow: View {
+    @EnvironmentObject private var model: LeafModel
+    let accessory: AccessoryBattery
+
+    private var tint: Color {
+        guard let percentage = accessory.percentage else { return ForestPalette.secondaryInk }
+        if percentage <= 20 { return ForestPalette.lowBattery }
+        if percentage < 45 { return ForestPalette.straw }
+        return ForestPalette.moss
+    }
+
+    var body: some View {
+        HStack(spacing: 9) {
+            AccessoryArtworkView(
+                accessory: accessory,
+                fallbackSymbol: accessory.kind?.symbol ?? "battery.100percent",
+                fallbackColor: tint
+            )
+                .frame(width: 44, height: 44)
+                .background(ForestPalette.window.opacity(0.3), in: RoundedRectangle(cornerRadius: 9, style: .continuous))
+            VStack(alignment: .leading, spacing: 2) {
+                HStack(spacing: 5) {
+                    Text(model.accessoryName(for: accessory))
+                        .font(.system(size: 10, weight: .medium))
+                        .foregroundStyle(ForestPalette.ink)
+                        .lineLimit(1)
+                        .help(model.accessoryName(for: accessory))
+                    AccessoryRenameButton(accessory: accessory)
+                    AccessoryImageMenu(accessory: accessory)
+                }
+                if let status = accessory.status {
+                    Text(tr(status))
+                        .font(.system(size: 8))
+                        .foregroundStyle(ForestPalette.secondaryInk)
+                }
+            }
+            Spacer(minLength: 4)
+            AccessoryBatteryRing(percentage: accessory.percentage, tint: tint, isCharging: accessory.status == "充电中")
+                .padding(.trailing, 8)
+        }
+        .padding(.vertical, 3)
+        .accessibilityElement(children: .contain)
+    }
+}
+
+private struct MenuCPUGauge: View {
+    let cpuUsage: Double
+    let gpuUsage: Double?
+    let cpuTemperature: Double?
+    let gpuTemperature: Double?
+    let cpuSamples: [Double]
+    let gpuSamples: [Double]
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            processorRow(
+                title: "CPU",
+                usage: cpuUsage,
+                temperature: cpuTemperature,
+                fallback: String(format: tr("%d 核"), ProcessInfo.processInfo.activeProcessorCount),
+                samples: cpuSamples,
+                tint: ForestPalette.clay
+            )
+            processorRow(
+                title: "GPU",
+                usage: gpuUsage,
+                temperature: gpuTemperature,
+                fallback: "—",
+                samples: gpuSamples,
+                tint: ForestPalette.forest
+            )
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, alignment: .topLeading)
+        .modifier(MenuCardSurface())
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(tr("CPU 与 GPU"))
+        .accessibilityValue(accessibilityValue)
+    }
+
+    private func processorRow(title: String, usage: Double?, temperature: Double?, fallback: String, samples: [Double], tint: Color) -> some View {
+        VStack(alignment: .leading, spacing: 4) {
+            HStack(alignment: .firstTextBaseline, spacing: 6) {
+                Text(title)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(ForestPalette.secondaryInk)
+                Text(usage.map(percent) ?? "—")
+                    .font(.system(size: 16, weight: .semibold, design: .rounded))
+                    .foregroundStyle(ForestPalette.ink)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.6)
+                Spacer(minLength: 4)
+                Text(menuTemperature(temperature) ?? fallback)
+                    .font(.system(size: 9))
+                    .foregroundStyle(ForestPalette.secondaryInk)
+            }
+            MenuSparkline(samples: samples, tint: tint)
+                .frame(maxWidth: .infinity)
+                .frame(height: 18)
+        }
+    }
+
+    private var accessibilityValue: String {
+        var parts = [String(format: tr("CPU 负载 %@"), percent(cpuUsage))]
+        if let cpuTemperature { parts.append(String(format: tr("CPU 温度 %.0f°C"), cpuTemperature)) }
+        parts.append(String(format: tr("GPU 负载 %@"), gpuUsage.map(percent) ?? "—"))
+        if let gpuTemperature { parts.append(String(format: tr("GPU 温度 %.0f°C"), gpuTemperature)) }
+        return parts.joined(separator: " · ")
+    }
+}
+
+private struct MenuGauge<Accessory: View>: View {
+    let title: String
+    let value: String
+    let detail: String
+    let tint: Color
+    @ViewBuilder var accessory: () -> Accessory
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(ForestPalette.secondaryInk)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Text(value)
+                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                .foregroundStyle(ForestPalette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .frame(maxWidth: .infinity, minHeight: 22, alignment: .leading)
+            accessory()
+                .frame(maxWidth: .infinity)
+                .frame(height: 16)
+            Text(detail)
+                .font(.system(size: 9))
+                .foregroundStyle(ForestPalette.secondaryInk)
+                .lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .padding(10)
+        .frame(maxWidth: .infinity, minHeight: 108, maxHeight: 108, alignment: .topLeading)
+        .modifier(MenuCardSurface())
+    }
+}
+
+private struct MenuLevel: View {
+    let fraction: Double
+    let tint: Color
+
+    var body: some View {
+        GeometryReader { proxy in
+            Capsule().fill(ForestPalette.border)
+            Capsule().fill(tint).frame(width: max(fraction > 0 ? 4 : 0, proxy.size.width * fraction))
+        }
+        .frame(height: 8)
+    }
+}
+
+private struct MenuSparkline: View {
+    let samples: [Double]
+    let tint: Color
+
+    var body: some View {
+        Canvas { context, size in
+            guard samples.count > 1 else { return }
+            var path = Path()
+            for (index, sample) in samples.enumerated() {
+                let x = size.width * CGFloat(index) / CGFloat(samples.count - 1)
+                let y = size.height * (1 - CGFloat(min(max(sample, 0), 1)))
+                if index == 0 { path.move(to: CGPoint(x: x, y: y)) } else { path.addLine(to: CGPoint(x: x, y: y)) }
+            }
+            context.stroke(path, with: .color(tint), lineWidth: 1.4)
+        }
+    }
+}
+
+struct FanRestoreControl: View {
+    @EnvironmentObject private var model: LeafModel
+    @State private var minutesText = ""
+    @FocusState private var isEditingMinutes: Bool
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text(tr("定时关闭")).font(.system(size: 11, weight: .medium)).foregroundStyle(ForestPalette.ink)
+                TextField(tr("分钟"), text: $minutesText)
+                    .labelsHidden()
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .multilineTextAlignment(.center)
+                    .frame(width: 52, height: 28)
+                    .background(ForestPalette.fog.opacity(0.9), in: RoundedRectangle(cornerRadius: 8))
+                    .overlay(RoundedRectangle(cornerRadius: 8).stroke(ForestPalette.border, lineWidth: 1))
+                    .focused($isEditingMinutes)
+                    .accessibilityLabel(tr("定时关闭分钟数"))
+                    .onSubmit { commitMinutes() }
+                    .onChange(of: isEditingMinutes) { _, focused in if !focused { commitMinutes() } }
+                    .disabled(model.isAdjustingFans)
+                    .help(tr("手动调速开始后，经过这些分钟就交还给系统。填 0 表示不自动关闭。"))
+                Text(tr("分钟")).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                Spacer(minLength: 4)
+                if let deadline = model.fanRestoreDeadline, model.fanDrive != .system {
+                    Label {
+                        Text(deadline, style: .timer).monospacedDigit()
+                    } icon: {
+                        Image(systemName: "timer")
+                    }
+                    .font(.system(size: 11, weight: .medium))
+                    .foregroundStyle(ForestPalette.straw)
+                }
+            }
+            Text(model.fanDrive == .custom
+                 ? tr("填 0 表示持续监控温度，直到交给系统或退出 Leaf。")
+                 : tr("填 0 表示一直保持当前档位，直到你改回交给系统或退出 Leaf。"))
+                .font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+        }
+        .onAppear { minutesText = "\(model.fanRestoreMinutes)" }
+        .onChange(of: model.fanRestoreMinutes) { _, minutes in minutesText = "\(minutes)" }
+    }
+
+    private func commitMinutes() {
+        guard let minutes = Int(minutesText), (0...1440).contains(minutes) else {
+            minutesText = "\(model.fanRestoreMinutes)"
+            return
+        }
+        model.setFanRestoreMinutes(minutes)
+    }
+}
+
+private struct CustomFanRuleControl: View {
+    @EnvironmentObject private var model: LeafModel
+    @State private var temperature = ""
+    @State private var rpm = ""
+
+    private var valid: Bool {
+        guard let threshold = Int(temperature), let speed = Int(rpm) else { return false }
+        return FanTemperatureRule(threshold: threshold, rpm: speed).isValid
+    }
+
+    private var status: String {
+        let value = model.customFanStatus.temperature.map { String(format: "%.0f°C", $0) } ?? "—"
+        switch model.customFanStatus.phase {
+        case .idle, .stopped: return tr("设置温度与转速后，点击启用规则。")
+        case .starting: return tr("正在启用温度规则…")
+        case .waiting: return String(format: tr("当前 %@ · 等待达到触发温度"), value)
+        case .running:
+            return String(format: tr("当前 %@ · 已触发 %@ RPM"), value, model.customFanStatus.effectiveRPMs.map(String.init).joined(separator: " / "))
+        case .heatProtection: return tr("高温保护 · 已交还系统散热")
+        case .sensorUnavailable: return tr("温度读取不可用 · 已交还系统")
+        case .failed: return model.fanDriveMessage ?? tr("温度规则未能启用，请重试。")
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 9) {
+            HStack(spacing: 10) {
+                valueField(title: tr("触发温度"), text: $temperature, unit: "°C", hint: "35–90°C")
+                valueField(title: tr("目标转速"), text: $rpm, unit: "RPM", hint: "1–16383 RPM")
+            }
+            HStack(alignment: .center, spacing: 8) {
+                Label(status, systemImage: model.isCustomFanEnabled ? "thermometer.medium" : "slider.horizontal.3")
+                    .font(.system(size: 9, weight: .medium))
+                    .foregroundStyle(ForestPalette.secondaryInk)
+                    .fixedSize(horizontal: false, vertical: true)
+                Spacer(minLength: 0)
+                Button(model.isCustomFanEnabled ? tr("应用修改") : tr("启用规则")) { apply() }
+                    .buttonStyle(SecondaryButtonStyle())
+                    .disabled(!valid || model.isAdjustingFans)
+            }
+            if !valid, !temperature.isEmpty || !rpm.isEmpty {
+                Text(tr("请输入 35–90°C 的温度和 1–16383 RPM 的转速。"))
+                    .font(.system(size: 9)).foregroundStyle(ForestPalette.clay)
+            }
+            Text(tr("使用 CPU / GPU 较高温度；降温 3°C 后交还系统，95°C 起由系统接管散热。"))
+                .font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+            if let fans = model.hardwareTelemetry?.fans, !fans.isEmpty {
+                Text(fans.map { fan in
+                    String(format: tr("风扇 %d：%d–%d RPM"), fan.index + 1, fan.minimumRPM, fan.maximumRPM)
+                }.joined(separator: " · "))
+                .font(.system(size: 9, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+        }
+        .padding(10)
+        .background(ForestPalette.fog.opacity(0.6), in: RoundedRectangle(cornerRadius: 10))
+        .onAppear { loadRule() }
+        .onChange(of: model.customFanRule) { _, _ in loadRule() }
+    }
+
+    private func valueField(title: String, text: Binding<String>, unit: String, hint: String) -> some View {
+        VStack(alignment: .leading, spacing: 5) {
+            Text(title).font(.system(size: 10, weight: .medium)).foregroundStyle(ForestPalette.ink)
+            HStack(spacing: 5) {
+                TextField(hint, text: text)
+                    .textFieldStyle(.plain)
+                    .font(.system(size: 12, weight: .semibold, design: .rounded))
+                    .monospacedDigit()
+                    .accessibilityLabel(title + " (" + unit + ")")
+                    .onSubmit { apply() }
+                Text(unit).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 7)
+            .background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 8))
+            .overlay(RoundedRectangle(cornerRadius: 8).stroke(ForestPalette.border, lineWidth: 1))
+            .disabled(model.isAdjustingFans)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+
+    private func loadRule() {
+        temperature = "\(model.customFanRule.threshold)"
+        rpm = "\(model.customFanRule.rpm)"
+    }
+
+    private func apply() {
+        guard valid, let temperature = Int(temperature), let rpm = Int(rpm), !model.isAdjustingFans else { return }
+        model.enableCustomFanRule(threshold: temperature, rpm: rpm)
+    }
+}
+
+private struct MenuFanRow: View {
+    @EnvironmentObject private var model: LeafModel
+
+    private var rpm: String {
+        guard let fans = model.hardwareTelemetry?.fans, !fans.isEmpty else { return tr("未公开") }
+        return fans.map { "\($0.currentRPM)" }.joined(separator: " · ") + " RPM"
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            HStack {
+                Label(tr("风扇控制"), systemImage: "fan.fill")
+                Spacer()
+                Text(rpm).font(.system(size: 12, weight: .semibold, design: .monospaced))
+            }
+            .font(.system(size: 11, weight: .medium))
+            LeafSegments(
+                selection: Binding(get: { model.fanDrive }, set: { model.setFanDrive($0) }),
+                choices: FanDrive.allCases.map { LeafChoice(id: $0, title: $0.title, help: $0.help) },
+                isEnabled: !model.isAdjustingFans
+            )
+            if model.fanDrive == .custom { CustomFanRuleControl() }
+            if let message = model.fanDriveMessage {
+                Text(message).font(.system(size: 9)).foregroundStyle(ForestPalette.clay)
+            }
+        }
+        .padding(10)
+        .modifier(MenuCardSurface())
+    }
+}
+
+private struct MenuActionGrid: View {
+    @EnvironmentObject private var awake: KeepAwakeController
+    @EnvironmentObject private var screenCleaning: ScreenCleaningController
+    @EnvironmentObject private var screenUtility: ScreenUtilityController
+    @EnvironmentObject private var eject: VolumeEjectController
+    @AppStorage("leaf.awakeMode") private var awakeMode = AwakeMode.display.rawValue
+
+    var body: some View {
+        VStack(spacing: 8) {
+            LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3), spacing: 12) {
+                MenuPopoverTile(title: tr("常亮"), symbol: awake.isActive ? "sun.max.fill" : "sun.max", tint: ForestPalette.straw, active: awake.isActive, showsChevron: true) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        ForEach([15, 30, 60, 120], id: \.self) { minutes in
+                            Button(String(format: tr("%d 分钟"), minutes)) {
+                                awake.start(duration: Double(minutes * 60), mode: AwakeMode(rawValue: awakeMode) ?? .display)
+                            }.buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
+                        }
+                        Button(tr("一直保持")) { awake.start(duration: nil, mode: AwakeMode(rawValue: awakeMode) ?? .display) }
+                            .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
+                        if awake.isActive {
+                            Button(tr("停止常亮")) { awake.stop() }
+                                .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
+                        }
+                    }
+                    .font(.system(size: 12)).foregroundStyle(ForestPalette.ink).padding(8).frame(width: 140)
+                }
+                Button {
+                    if screenUtility.isPixelRefreshActive { screenUtility.stop() }
+                    else { screenUtility.startPixelRefresh() }
+                } label: {
+                    MenuIconTile(title: tr("屏幕刷新"), symbol: "sparkles", tint: ForestPalette.moss, active: screenUtility.isPixelRefreshActive)
+                }
+                .buttonStyle(.plain)
+                .disabled(!screenUtility.isPixelRefreshActive && (awake.isActive || screenCleaning.isActive || screenUtility.isInspectionActive))
+                MenuPopoverTile(title: tr("推出"), symbol: "externaldrive.fill", tint: ForestPalette.clay, active: eject.isEjecting, showsChevron: true) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        if eject.volumes.isEmpty {
+                            Text(tr("没有可推出的磁盘")).font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
+                        }
+                        ForEach(eject.volumes) { volume in
+                            Button(volume.name) { Task { await eject.eject([volume]) } }
+                                .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
+                        }
+                        if eject.volumes.count > 1 {
+                            Button(tr("全部推出")) { Task { await eject.eject(eject.volumes) } }
+                                .buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 4)
+                        }
+                    }
+                    .font(.system(size: 12)).foregroundStyle(ForestPalette.ink).padding(8).frame(minWidth: 140)
+                }
+            }
+            if awake.isActive {
+                HStack(spacing: 5) {
+                    Text(tr("已开启常亮"))
+                    if let deadline = awake.deadline { Text(deadline, style: .timer).monospacedDigit() }
+                }
+                .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+            }
+        }
+        .padding(10)
+        .modifier(MenuCardSurface())
+        .onAppear { eject.refresh() }
+    }
+}
+
+private struct MenuPopoverTile<MenuContent: View>: View {
+    let title: String
+    let symbol: String
+    let tint: Color
+    let active: Bool
+    var showsChevron = false
+    @ViewBuilder var menu: () -> MenuContent
+    @State private var open = false
+
+    var body: some View {
+        Button { open.toggle() } label: {
+            MenuIconTile(title: title, symbol: symbol, tint: tint, active: active, showsChevron: showsChevron)
+        }
+        .buttonStyle(.plain)
+        .popover(isPresented: $open, arrowEdge: .top) {
+            menu().background(ForestPalette.card)
+        }
+    }
+}
+
+private struct MenuIconTile: View {
+    let title: String
+    let symbol: String
+    let tint: Color
+    let active: Bool
+    var showsChevron = false
+
+    var body: some View {
+        VStack(spacing: 7) {
+            ZStack(alignment: .bottomTrailing) {
+                Image(systemName: symbol)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(active ? Color.white : tint)
+                    .frame(width: 40, height: 40)
+                    .background(active ? tint : tint.opacity(0.18), in: RoundedRectangle(cornerRadius: 14))
+                if showsChevron {
+                    Image(systemName: "chevron.down")
+                        .font(.system(size: 7, weight: .bold))
+                        .foregroundStyle(tint)
+                        .padding(2)
+                        .background(ForestPalette.card, in: Circle())
+                        .offset(x: 4, y: 4)
+                }
+            }
+            .frame(height: 44)
+            Text(title)
+                .font(.system(size: 10, weight: .medium))
+                .foregroundStyle(ForestPalette.ink)
+                .lineLimit(1)
+                .frame(height: 14)
+        }
+        .frame(maxWidth: .infinity, minHeight: 68, maxHeight: 68)
+        .contentShape(Rectangle())
+    }
+}
+
+/// Supply one background to the native window. The linked SDK must match the
+/// current SDK so AppKit supplies current window geometry and control styling.
+private struct MenuWindowSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        if #available(macOS 15.0, *) {
+            content.containerBackground(for: .window) {
+                Rectangle().fill(.ultraThinMaterial)
+                    .overlay(ForestPalette.window.opacity(0.65))
+            }
+        } else {
+            content.background(ForestPalette.window)
+        }
+    }
+}
+
+@MainActor
+private func menuLoadPhrase(cpu: Double, memory: Double) -> String {
+    if cpu > 0.75 || memory > 0.9 { return tr("负荷偏高") }
+    if cpu > 0.45 || memory > 0.75 { return tr("有些忙碌") }
+    return tr("运行从容")
+}
+
+@MainActor
+private func menuUptime() -> String {
+    let hours = Int(ProcessInfo.processInfo.systemUptime) / 3600
+    if hours >= 24 { return String(format: tr("开机 %d 天"), hours / 24) }
+    return String(format: tr("开机 %d 小时"), max(hours, 0))
+}
+
+@MainActor
+private func menuIdentityLine() -> String {
+    let version = ProcessInfo.processInfo.operatingSystemVersion
+    let system = "macOS \(version.majorVersion).\(version.minorVersion).\(version.patchVersion)"
+    let cores = String(format: tr("%d 核"), ProcessInfo.processInfo.activeProcessorCount)
+    let chip = menuChipName()
+    return [chip, cores, formattedMemory(Int64(ProcessInfo.processInfo.physicalMemory)), system].filter { !$0.isEmpty }.joined(separator: " · ")
+}
+
+private func menuChipName() -> String {
+    var size = 0
+    sysctlbyname("machdep.cpu.brand_string", nil, &size, nil, 0)
+    guard size > 1 else { return "" }
+    var bytes = [CChar](repeating: 0, count: size)
+    guard sysctlbyname("machdep.cpu.brand_string", &bytes, &size, nil, 0) == 0 else { return "" }
+    return String(cString: bytes).replacingOccurrences(of: "Apple ", with: "")
+}
+
+@MainActor
+private func menuTemperature(_ value: Double?) -> String? {
+    value.map { String(format: "%.0f°C", $0) }
+}
+
+struct ProcessIcon: View {
+    let pid: Int32
+    var identity: ProcessIdentity? = nil
+
+    var body: some View {
+        Image(nsImage: ProcessIconLookup.image(for: pid, identity: identity))
+            .resizable()
+            .interpolation(.high)
+            .frame(width: 16, height: 16)
+            .accessibilityHidden(true)
+    }
+}
+
+private enum ProcessIconLookup {
+    private static let cache: NSCache<NSString, NSImage> = {
+        let cache = NSCache<NSString, NSImage>()
+        cache.countLimit = 96
+        cache.totalCostLimit = 1024 * 1024
+        return cache
+    }()
+
+    static func image(for pid: Int32, identity: ProcessIdentity?) -> NSImage {
+        let key = identity.map { "\($0.pid)-\($0.startSeconds)-\($0.startMicroseconds)-\($0.uid)-\($0.realUID)-\($0.savedUID)" as NSString }
+        if let key, let cached = cache.object(forKey: key) { return cached }
+        if let identity, ProcessIdentity.capture(pid) != identity { return fallback }
+        return autoreleasepool {
+            let source = load(pid)
+            // Process rows render at 16 pt; retain a single 48 px bitmap,
+            // not the source icon's full set of large representations.
+            let pixels = 48
+            guard let bitmap = NSBitmapImageRep(bitmapDataPlanes: nil, pixelsWide: pixels, pixelsHigh: pixels,
+                bitsPerSample: 8, samplesPerPixel: 4, hasAlpha: true, isPlanar: false,
+                colorSpaceName: .deviceRGB, bytesPerRow: 0, bitsPerPixel: 0),
+                let context = NSGraphicsContext(bitmapImageRep: bitmap) else { return fallback }
+            NSGraphicsContext.saveGraphicsState()
+            NSGraphicsContext.current = context
+            source.draw(in: NSRect(x: 0, y: 0, width: pixels, height: pixels), from: .zero,
+                        operation: .copy, fraction: 1)
+            NSGraphicsContext.restoreGraphicsState()
+            let image = NSImage(size: NSSize(width: 16, height: 16))
+            image.addRepresentation(bitmap)
+            if let key { cache.setObject(image, forKey: key, cost: bitmap.bytesPerRow * bitmap.pixelsHigh) }
+            return image
+        }
+    }
+
+    private static func load(_ pid: Int32) -> NSImage {
+        if let running = NSRunningApplication(processIdentifier: pid),
+           let icon = running.icon, icon.isValid {
+            return icon
+        }
+        var buffer = [CChar](repeating: 0, count: Int(MAXPATHLEN))
+        let length = proc_pidpath(pid, &buffer, UInt32(buffer.count))
+        guard length > 0 else { return fallback }
+        var url = URL(fileURLWithPath: String(cString: buffer))
+        let executable = url
+        while url.path != "/" {
+            if url.pathExtension == "app" {
+                return NSWorkspace.shared.icon(forFile: url.path)
+            }
+            url.deleteLastPathComponent()
+        }
+        return NSWorkspace.shared.icon(forFile: executable.path)
+    }
+
+    private static var fallback: NSImage {
+        NSImage(systemSymbolName: "gearshape.fill", accessibilityDescription: nil)
+            ?? NSImage()
+    }
+}
+
+
+private func percent(_ value: Double) -> String { "\(Int((value * 100).rounded()))%" }
+private func formattedRate(_ bytesPerSecond: Int64) -> String { "\(formattedBytes(bytesPerSecond))/s" }
+private func temperature(_ value: Double?) -> String { value.map { String(format: "%.1f°C", $0) } ?? "—" }
