@@ -227,6 +227,9 @@ enum ForestPalette {
                        blue: dark ? 0.195 : 0.94,
                        alpha: 0.90)
     })
+    /// Opaque, slightly lifted fill for menu-bar panel cards so they read
+    /// against the tinted material window behind them.
+    static let menuCard = adaptive(light: (0.985, 0.995, 0.98), dark: (0.205, 0.285, 0.22))
     static let border = Color.primary.opacity(0.09)
     static let sky = adaptive(light: (0.40, 0.60, 0.76), dark: (0.55, 0.73, 0.89))
     static let ember = adaptive(light: (0.80, 0.58, 0.34), dark: (0.91, 0.68, 0.42))

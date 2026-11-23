@@ -389,10 +389,10 @@ struct MenuBarBatteryRow: View {
                     .font(.system(size: 15, weight: .regular))
                     .frame(width: 22)
                 Text(tr("电池"))
-                    .font(.system(size: 13, weight: .medium))
+                    .font(.system(size: 11, weight: .semibold))
                 Spacer(minLength: 8)
                 Text(BatteryReadout.charge(battery))
-                    .font(.system(size: 18, weight: .semibold, design: .rounded))
+                    .font(.system(size: 17, weight: .semibold, design: .rounded))
                     .monospacedDigit()
                 Image(systemName: "chevron.right")
                     .font(.system(size: 11, weight: .semibold))
@@ -557,8 +557,8 @@ private struct BatteryInlineFact: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(title).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
-            Text(value).font(.system(size: 12, weight: .semibold, design: .rounded)).monospacedDigit()
+            Text(title).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+            Text(value).font(.system(size: 11, weight: .medium, design: .rounded)).monospacedDigit()
         }
     }
 }

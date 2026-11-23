@@ -370,8 +370,8 @@ struct HistoryPage: View {
 struct MenuCardSurface: ViewModifier {
     func body(content: Content) -> some View {
         content
-            .background(ForestPalette.card.opacity(0.72), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(ForestPalette.border.opacity(0.6), lineWidth: 0.5))
+            .background(ForestPalette.menuCard, in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).strokeBorder(Color.primary.opacity(0.13), lineWidth: 0.5))
     }
 }
 
@@ -436,14 +436,15 @@ struct MenuBarPanel: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 8) {
                 Image(systemName: "leaf.fill").foregroundStyle(ForestPalette.moss)
-                Text(language.text(.appName)).font(.system(size: 15, weight: .semibold, design: .rounded))
-                Text(menuLoadPhrase(cpu: model.cpuUsage, memory: memoryRatio))
-                    .font(.system(size: 11, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+                Text(language.text(.appName)).font(.system(size: 13, weight: .semibold, design: .rounded))
+                let loadState = menuLoadState(cpu: model.cpuUsage, memory: memoryRatio)
+                Text(loadState.title)
+                    .font(.system(size: 10, weight: .medium)).foregroundStyle(loadState.tint)
                 Spacer()
-                Text(menuUptime()).font(.system(size: 10, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk)
             }
-            Text(menuIdentityLine())
-                .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1)
+            Text("\(menuIdentityLine()) · \(menuUptime())")
+                .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                .lineLimit(1).minimumScaleFactor(0.9)
             if showMenuBarMetrics {
                 let gaugeCount = [showMenuProcessor, showMenuMemory, showMenuDisk, showMenuNetwork].filter { $0 }.count
                 if gaugeCount > 0 {
@@ -493,13 +494,13 @@ struct MenuBarPanel: View {
                 if showMenuFan, model.shouldShowFanControls { MenuFanRow() }
                 if showMenuProcesses, !model.processRecords.isEmpty {
                     VStack(alignment: .leading, spacing: 6) {
-                        Text(tr("高占用进程")).font(.system(size: 10, weight: .semibold)).foregroundStyle(ForestPalette.secondaryInk)
+                        Text(tr("高占用进程")).font(.system(size: 11, weight: .semibold)).foregroundStyle(ForestPalette.secondaryInk)
                         ForEach(Array(model.processRecords.prefix(5)), id: \.stableID) { process in
                             HStack(spacing: 8) {
                                 ProcessIcon(pid: process.id, identity: process.identity)
-                                Text(process.name).lineLimit(1).font(.system(size: 11))
+                                Text(process.name).lineLimit(1).font(.system(size: 10))
                                 Spacer(minLength: 8)
-                                Text(formattedMemory(process.memoryBytes)).font(.system(size: 10, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk)
+                                Text(formattedMemory(process.memoryBytes)).font(.system(size: 9, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk)
                                 Text(CPUReadout.percentText(process.cpuPercent) + "%").font(.system(size: 10, weight: .semibold, design: .monospaced)).frame(width: 48, alignment: .trailing)
                                 ProcessStopButton(record: process)
                             }
@@ -552,11 +553,11 @@ private struct MenuAccessoryBatteryCard: View {
                     .font(.system(size: 12, weight: .medium))
                     .foregroundStyle(ForestPalette.moss)
                 Text(tr("外设电量"))
-                    .font(.system(size: 10, weight: .semibold))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(ForestPalette.ink)
                 Spacer(minLength: 4)
                 Text(tr("每 10 分钟刷新"))
-                    .font(.system(size: 8))
+                    .font(.system(size: 9))
                     .foregroundStyle(ForestPalette.secondaryInk)
                 Button(action: onRefresh) {
                     Image(systemName: "arrow.clockwise")
@@ -630,7 +631,7 @@ private struct MenuAccessoryBatteryRow: View {
                 }
                 if let status = accessory.status {
                     Text(tr(status))
-                        .font(.system(size: 8))
+                        .font(.system(size: 9))
                         .foregroundStyle(ForestPalette.secondaryInk)
                 }
             }
@@ -659,7 +660,8 @@ private struct MenuCPUGauge: View {
                 temperature: cpuTemperature,
                 fallback: String(format: tr("%d 核"), ProcessInfo.processInfo.activeProcessorCount),
                 samples: cpuSamples,
-                tint: ForestPalette.clay
+                tint: ForestPalette.clay,
+                emphasized: true
             )
             processorRow(
                 title: "GPU",
@@ -667,7 +669,8 @@ private struct MenuCPUGauge: View {
                 temperature: gpuTemperature,
                 fallback: "—",
                 samples: gpuSamples,
-                tint: ForestPalette.forest
+                tint: ForestPalette.forest,
+                emphasized: false
             )
         }
         .padding(10)
@@ -678,21 +681,21 @@ private struct MenuCPUGauge: View {
         .accessibilityValue(accessibilityValue)
     }
 
-    private func processorRow(title: String, usage: Double?, temperature: Double?, fallback: String, samples: [Double], tint: Color) -> some View {
+    private func processorRow(title: String, usage: Double?, temperature: Double?, fallback: String, samples: [Double], tint: Color, emphasized: Bool) -> some View {
         VStack(alignment: .leading, spacing: 4) {
             HStack(alignment: .firstTextBaseline, spacing: 6) {
                 Text(title)
-                    .font(.system(size: 10, weight: .medium))
+                    .font(.system(size: 11, weight: .semibold))
                     .foregroundStyle(ForestPalette.secondaryInk)
                 Text(usage.map(percent) ?? "—")
-                    .font(.system(size: 16, weight: .semibold, design: .rounded))
-                    .foregroundStyle(ForestPalette.ink)
+                    .font(emphasized ? .system(size: 17, weight: .semibold, design: .rounded) : .system(size: 11, weight: .medium))
+                    .foregroundStyle(emphasized ? ForestPalette.ink : ForestPalette.secondaryInk)
                     .lineLimit(1)
                     .minimumScaleFactor(0.6)
                 Spacer(minLength: 4)
                 Text(menuTemperature(temperature) ?? fallback)
                     .font(.system(size: 9))
-                    .foregroundStyle(ForestPalette.secondaryInk)
+                    .foregroundStyle(menuTemperatureTint(temperature))
             }
             MenuSparkline(samples: samples, tint: tint)
                 .frame(maxWidth: .infinity)
@@ -719,12 +722,12 @@ private struct MenuGauge<Accessory: View>: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(title)
-                .font(.system(size: 10, weight: .medium))
+                .font(.system(size: 11, weight: .semibold))
                 .foregroundStyle(ForestPalette.secondaryInk)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Text(value)
-                .font(.system(size: 18, weight: .semibold, design: .rounded))
+                .font(.system(size: 17, weight: .semibold, design: .rounded))
                 .foregroundStyle(ForestPalette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.6)
@@ -933,9 +936,11 @@ private struct MenuFanRow: View {
             HStack {
                 Label(tr("风扇控制"), systemImage: "fan.fill")
                 Spacer()
-                Text(rpm).font(.system(size: 12, weight: .semibold, design: .monospaced))
+                Text(rpm)
+                    .font(.system(size: 11, weight: .medium, design: .monospaced))
+                    .foregroundStyle(ForestPalette.secondaryInk)
             }
-            .font(.system(size: 11, weight: .medium))
+            .font(.system(size: 11, weight: .semibold))
             LeafSegments(
                 selection: Binding(get: { model.fanDrive }, set: { model.setFanDrive($0) }),
                 choices: FanDrive.allCases.map { LeafChoice(id: $0, title: $0.title, help: $0.help) },
@@ -1007,7 +1012,7 @@ private struct MenuActionGrid: View {
                     Text(tr("已开启常亮"))
                     if let deadline = awake.deadline { Text(deadline, style: .timer).monospacedDigit() }
                 }
-                .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                .font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
             }
         }
         .padding(10)
@@ -1079,7 +1084,7 @@ private struct MenuWindowSurface: ViewModifier {
         if #available(macOS 15.0, *) {
             content.containerBackground(for: .window) {
                 Rectangle().fill(.ultraThinMaterial)
-                    .overlay(ForestPalette.window.opacity(0.65))
+                    .overlay(ForestPalette.window.opacity(0.88))
             }
         } else {
             content.background(ForestPalette.window)
@@ -1088,10 +1093,10 @@ private struct MenuWindowSurface: ViewModifier {
 }
 
 @MainActor
-private func menuLoadPhrase(cpu: Double, memory: Double) -> String {
-    if cpu > 0.75 || memory > 0.9 { return tr("负荷偏高") }
-    if cpu > 0.45 || memory > 0.75 { return tr("有些忙碌") }
-    return tr("运行从容")
+private func menuLoadState(cpu: Double, memory: Double) -> (title: String, tint: Color) {
+    if cpu > 0.75 || memory > 0.9 { return (tr("负荷偏高"), ForestPalette.clay) }
+    if cpu > 0.45 || memory > 0.75 { return (tr("有些忙碌"), ForestPalette.straw) }
+    return (tr("运行从容"), ForestPalette.moss)
 }
 
 @MainActor
@@ -1122,6 +1127,13 @@ private func menuChipName() -> String {
 @MainActor
 private func menuTemperature(_ value: Double?) -> String? {
     value.map { String(format: "%.0f°C", $0) }
+}
+
+private func menuTemperatureTint(_ value: Double?) -> Color {
+    guard let value else { return ForestPalette.secondaryInk }
+    if value >= 90 { return ForestPalette.clay }
+    if value >= 80 { return ForestPalette.ember }
+    return ForestPalette.secondaryInk
 }
 
 struct ProcessIcon: View {
