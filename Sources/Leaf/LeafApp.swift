@@ -196,7 +196,11 @@ final class StatusBarItemController: NSObject {
                     popover.contentViewController = NSHostingController(rootView: host)
                 }
             }
+            // The popover window material follows the system appearance unless
+            // the window itself carries one; NSApp.appearance does not reach
+            // popovers, so mirror the stored mode onto the panel window.
             popover.show(relativeTo: button.bounds, of: button, preferredEdge: .minY)
+            popover.contentViewController?.view.window?.appearance = AppAppearanceMode.stored.nsAppearance
             popover.contentViewController?.view.window?.makeKey()
         }
     }
