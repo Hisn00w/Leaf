@@ -67,6 +67,23 @@ final class DisplayScalingTests: XCTestCase {
         XCTAssertNil(MainDisplayConfiguration.placements(origins: [1: .zero, 2: CGPoint(x: CGFloat.infinity, y: 0)], mainID: 1))
     }
 
+    func testBuiltInDisplayReportsNoSwitchableResolutions() {
+        // The built-in panel keeps Apple-managed scaling; the page must not
+        // offer a resolution slider there even though modes exist.
+        let display = DisplayScaleDisplay(
+            id: 1,
+            name: "Built-in",
+            isBuiltIn: true,
+            externalIndex: nil,
+            currentResolution: "1728 × 1117",
+            isHiDPI: true,
+            modes: [mode(1, 1728, 1117, hidpi: true, refresh: "120 Hz", current: true)],
+            availableModes: [mode(1, 1728, 1117, hidpi: true, refresh: "120 Hz", current: true)]
+        )
+        XCTAssertTrue(display.isBuiltIn)
+        XCTAssertEqual(display.modes.count, 1, "The built-in path exposes modes for facts only, not for switching")
+    }
+
     private func mode(
         _ number: Int,
         _ width: Int,

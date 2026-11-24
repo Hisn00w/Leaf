@@ -683,22 +683,24 @@ struct DisplayPage: View {
             }
             Divider().overlay(ForestPalette.border)
             modeSection(display)
-            ViewThatFits(in: .horizontal) {
-                HStack(spacing: 16) {
-                    Text(tr("在同一分辨率下切换 Retina 与标准渲染。"))
-                        .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
-                    Spacer(minLength: 8)
-                    renderModeChoices(display)
+            if !display.isBuiltIn {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 16) {
+                        Text(tr("在同一分辨率下切换 Retina 与标准渲染。"))
+                            .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                        Spacer(minLength: 8)
+                        renderModeChoices(display)
+                    }
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(tr("在同一分辨率下切换 Retina 与标准渲染。"))
+                            .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                        renderModeChoices(display)
+                    }
                 }
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(tr("在同一分辨率下切换 Retina 与标准渲染。"))
-                        .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
-                    renderModeChoices(display)
+                if !display.canToggleHiDPIAtCurrentResolution {
+                    Label(tr("当前分辨率没有成对的 HiDPI / LoDPI 模式，请选择其他分辨率。"), systemImage: "exclamationmark.circle.fill")
+                        .font(.system(size: 11)).foregroundStyle(ForestPalette.straw)
                 }
-            }
-            if !display.canToggleHiDPIAtCurrentResolution {
-                Label(tr("当前分辨率没有成对的 HiDPI / LoDPI 模式，请选择其他分辨率。"), systemImage: "exclamationmark.circle.fill")
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.straw)
             }
         }
         .padding(24)
@@ -803,7 +805,12 @@ struct DisplayPage: View {
                     modeScope
                 }
             }
-            if filteredModes.isEmpty {
+            // Built-in panels keep their Apple-managed scaling; only the
+            // refresh rate is user-switchable there. External displays get the
+            // full resolution slider and rendering toggle.
+            if display.isBuiltIn {
+                refreshRatePicker(display)
+            } else if filteredModes.isEmpty {
                 Text(tr(showsOnlyHiDPI ? "没有 HiDPI 模式" : "没有读取到模式"))
                     .font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
             } else {
@@ -821,6 +828,9 @@ struct DisplayPage: View {
         .frame(width: 200)
         .accessibilityLabel(tr("模式范围"))
         .onChange(of: showsOnlyHiDPI) { _, _ in resolutionSliderIndex = nil }
+        .disabled(selectedDisplay?.isBuiltIn == true)
+        .opacity(selectedDisplay?.isBuiltIn == true ? 0 : 1)
+        .accessibilityHidden(selectedDisplay?.isBuiltIn == true)
     }
 
     private func modeTitle(_ mode: DisplayScaleMode) -> String {
