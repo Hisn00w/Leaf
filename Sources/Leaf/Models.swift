@@ -227,16 +227,18 @@ enum ForestPalette {
     static let lowBattery = Color(red: 0.90, green: 0.20, blue: 0.24)
     static let window = Color(nsColor: NSColor(name: nil) { appearance in
         let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        return NSColor(calibratedRed: dark ? 0.105 : 0.86,
-                       green: dark ? 0.17 : 0.92,
-                       blue: dark ? 0.125 : 0.86,
+        // Light mode: a pale sage wash. Fully opaque at the panel, so the
+        // tint is the one we choose rather than whatever the wallpaper adds.
+        return NSColor(calibratedRed: dark ? 0.105 : 0.925,
+                       green: dark ? 0.17 : 0.945,
+                       blue: dark ? 0.125 : 0.905,
                        alpha: 1)
     })
     static let fog = Color(nsColor: NSColor(name: nil) { appearance in
         let dark = appearance.bestMatch(from: [.darkAqua, .aqua]) == .darkAqua
-        return NSColor(calibratedRed: dark ? 0.13 : 0.80,
-                       green: dark ? 0.205 : 0.88,
-                       blue: dark ? 0.15 : 0.80,
+        return NSColor(calibratedRed: dark ? 0.13 : 0.87,
+                       green: dark ? 0.205 : 0.90,
+                       blue: dark ? 0.15 : 0.855,
                        alpha: 1)
     })
     static let card = Color(nsColor: NSColor(name: nil) { appearance in
@@ -248,7 +250,7 @@ enum ForestPalette {
     })
     /// Opaque, slightly lifted fill for menu-bar panel cards so they read
     /// against the tinted material window behind them.
-    static let menuCard = adaptive(light: (0.985, 0.995, 0.98), dark: (0.205, 0.285, 0.22))
+    static let menuCard = adaptive(light: (1.0, 1.0, 1.0), dark: (0.205, 0.285, 0.22))
     static let border = Color.primary.opacity(0.09)
     static let sky = adaptive(light: (0.40, 0.60, 0.76), dark: (0.55, 0.73, 0.89))
     static let ember = adaptive(light: (0.80, 0.58, 0.34), dark: (0.91, 0.68, 0.42))
