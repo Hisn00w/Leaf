@@ -1151,11 +1151,15 @@ private struct MenuFooterButtonStyle: ButtonStyle {
 /// Supply one background to the native window. The linked SDK must match the
 /// current SDK so AppKit supplies current window geometry and control styling.
 private struct MenuWindowSurface: ViewModifier {
+    @Environment(\.colorScheme) private var colorScheme
+
     func body(content: Content) -> some View {
         if #available(macOS 15.0, *) {
             content.containerBackground(for: .window) {
                 Rectangle().fill(.ultraThinMaterial)
-                    .overlay(ForestPalette.window.opacity(0.88))
+                    // Light mode needs a nearly opaque tint, or the desktop
+                    // wallpaper bleeds through and muddies the white cards.
+                    .overlay(ForestPalette.window.opacity(colorScheme == .dark ? 0.88 : 1.0))
             }
         } else {
             content.background(ForestPalette.window)
