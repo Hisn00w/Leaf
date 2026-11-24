@@ -71,40 +71,46 @@ struct MenuDisplayScalingCard: View {
                     .menuStyle(.borderlessButton)
                     .accessibilityLabel(tr("显示器"))
                     Spacer(minLength: 8)
-                    Toggle("HiDPI", isOn: $hiDPIOnly)
-                        .toggleStyle(.switch).controlSize(.mini).fixedSize()
+                    if !display.isBuiltIn {
+                        Toggle("HiDPI", isOn: $hiDPIOnly)
+                            .toggleStyle(.switch).controlSize(.mini).fixedSize()
+                    }
                 }
                 .font(.system(size: 11))
                 .disabled(controller.isApplying)
 
-                HStack {
-                    Text(tr("分辨率"))
-                    Spacer()
-                    Text(preview?.resolution ?? "—").monospacedDigit()
-                    if let preview {
-                        Text(preview.isHiDPI ? "HiDPI" : "LoDPI")
+                // Built-in panels keep Apple-managed scaling; only the
+                // refresh rate is user-switchable there.
+                if !display.isBuiltIn {
+                    HStack {
+                        Text(tr("分辨率"))
+                        Spacer()
+                        Text(preview?.resolution ?? "—").monospacedDigit()
+                        if let preview {
+                            Text(preview.isHiDPI ? "HiDPI" : "LoDPI")
+                                .foregroundStyle(ForestPalette.secondaryInk)
+                        }
+                    }
+                    .font(.system(size: 11, weight: .medium))
+
+                    Slider(value: Binding(
+                        get: { previewIndex ?? currentIndex },
+                        set: { previewIndex = $0 }
+                    ), in: 0...Double(max(1, modes.count - 1)), step: 1) { editing in
+                        guard !editing else { return }
+                        if let target = preview, !target.isCurrent { pendingMode = target }
+                        previewIndex = nil
+                    }
+                    .tint(ForestPalette.forest)
+                    .disabled(modes.count < 2 || controller.isApplying || controller.isRefreshing)
+                    .accessibilityLabel(tr("分辨率"))
+                    .accessibilityValue(preview?.resolution ?? "—")
+                    .accessibilityHint(tr("拖动滑块预览分辨率，松开后确认切换。"))
+
+                    if modes.isEmpty {
+                        Text(tr("没有 HiDPI 模式")).font(.system(size: 10))
                             .foregroundStyle(ForestPalette.secondaryInk)
                     }
-                }
-                .font(.system(size: 11, weight: .medium))
-
-                Slider(value: Binding(
-                    get: { previewIndex ?? currentIndex },
-                    set: { previewIndex = $0 }
-                ), in: 0...Double(max(1, modes.count - 1)), step: 1) { editing in
-                    guard !editing else { return }
-                    if let target = preview, !target.isCurrent { pendingMode = target }
-                    previewIndex = nil
-                }
-                .tint(ForestPalette.forest)
-                .disabled(modes.count < 2 || controller.isApplying || controller.isRefreshing)
-                .accessibilityLabel(tr("分辨率"))
-                .accessibilityValue(preview?.resolution ?? "—")
-                .accessibilityHint(tr("拖动滑块预览分辨率，松开后确认切换。"))
-
-                if modes.isEmpty {
-                    Text(tr("没有 HiDPI 模式")).font(.system(size: 10))
-                        .foregroundStyle(ForestPalette.secondaryInk)
                 }
                 HStack {
                     Text(tr("刷新率"))
