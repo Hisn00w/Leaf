@@ -164,6 +164,34 @@ struct ProcessStopButton: View {
     @State private var error: String?
     private var stopping: Bool { record.identity.map { model.stoppingProcesses.contains($0) } ?? false }
 
+    private var showsConfirmation: Binding<Bool> {
+        Binding(get: { pending != nil }, set: { if !$0 { pending = nil } })
+    }
+
+    private var dialogTitle: String {
+        pending?.usesApplicationQuit == true ? tr("请求应用正常退出？") : tr("请求结束这个进程？")
+    }
+
+    private var dialogMessage: String {
+        guard let pending else { return "" }
+        let path = pending.executableURL?.path ?? "—"
+        let warning = pending.usesApplicationQuit
+            ? tr("应用可以提示保存或拒绝退出。最多等待 15 秒，不会强制结束。")
+            : tr("这是后台或命令行进程。结束可能中断任务或丢失未保存内容；不会自动重试或升级为强制结束。")
+        return "\(record.name) · PID \(record.id)\n\(path)\n\n\(warning)"
+    }
+
+    @ViewBuilder private var confirmationButtons: some View {
+        if let review = pending {
+            let title: String = review.usesApplicationQuit ? tr("请求退出") : tr("发送 SIGTERM")
+            Button(title, role: .destructive) {
+                model.requestProcessStop(review)
+                pending = nil
+            }
+        }
+        Button(tr("取消"), role: .cancel) { pending = nil }
+    }
+
     var body: some View {
         Button {
             do {
@@ -178,20 +206,10 @@ struct ProcessStopButton: View {
             .disabled(stopping || !ProcessActions.mayOfferStop(record))
             .accessibilityLabel(tr("请求退出或结束") + " " + record.name)
             .help(tr("请求退出或结束") + " " + record.name)
-            .confirmationDialog(pending?.usesApplicationQuit == true ? tr("请求应用正常退出？") : tr("请求结束这个进程？"), isPresented: Binding(get: { pending != nil }, set: { if !$0 { pending = nil } }), titleVisibility: .visible) {
-                if let pending {
-                    Button(pending.usesApplicationQuit ? tr("请求退出") : tr("发送 SIGTERM"), role: .destructive) { model.requestProcessStop(pending); self.pending = nil }
-                }
-                Button(tr("取消"), role: .cancel) { pending = nil }
+            .confirmationDialog(Text(dialogTitle), isPresented: showsConfirmation, titleVisibility: .visible) {
+                confirmationButtons
             } message: {
-                if let pending {
-                    let path = pending.executableURL?.path ?? "—"
-                    let warning = pending.usesApplicationQuit
-                        ? tr("应用可以提示保存或拒绝退出。最多等待 15 秒，不会强制结束。")
-                        : tr("这是后台或命令行进程。结束可能中断任务或丢失未保存内容；不会自动重试或升级为强制结束。")
-                    let message = "\(record.name) · PID \(record.id)\n\(path)\n\n\(warning)"
-                    Text(message)
-                }
+                Text(dialogMessage)
             }
             .alert(tr("进程信息"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {
                 Button(tr("好"), role: .cancel) { error = nil }
