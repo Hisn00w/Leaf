@@ -327,7 +327,10 @@ private enum NativeDisplayBridge {
 
 struct DisplayPage: View {
     @StateObject private var controller = DisplayScalingController()
+    @ObservedObject private var crispControl = LeafDisplayControlService.shared
+    @ObservedObject private var colorControls = LeafDisplayColorControls.shared
     @EnvironmentObject private var awake: KeepAwakeController
+    @EnvironmentObject private var clamshellAwake: ClamshellSleepController
     @EnvironmentObject private var screenCleaning: ScreenCleaningController
     @EnvironmentObject private var screenUtility: ScreenUtilityController
     @AppStorage("leaf.awakeMode") private var awakeMode = AwakeMode.display.rawValue
@@ -372,11 +375,11 @@ struct DisplayPage: View {
     }
 
     private var isDisplayAwakeActive: Bool {
-        awake.isActive && awake.mode == .display
+        awake.isActive
     }
 
     private var isClamshellKeepAwakeActive: Bool {
-        awake.isActive && awake.mode == .system
+        clamshellAwake.isActive || clamshellAwake.systemSleepDisabled
     }
 
     var body: some View {
@@ -393,6 +396,11 @@ struct DisplayPage: View {
 
             if let display = selectedDisplay {
                 currentDisplayCard(display)
+                DisplayCrispControlsSection(
+                    display: display,
+                    applyMode: { mode, target in controller.setMode(mode, on: target) },
+                    isSwitchingMode: controller.isApplying
+                )
             } else if controller.isRefreshing {
                 EmptyStateCard(
                     title: tr("正在读取显示器…"),
@@ -406,9 +414,13 @@ struct DisplayPage: View {
                     symbol: "display"
                 )
             }
+            ProtectionIndicatorDisplaySection()
             screenToolsSection
         }
-        .onAppear { controller.refresh() }
+        .onAppear {
+            controller.refresh()
+            clamshellAwake.refreshSystemState()
+        }
         .onChange(of: selectedDisplay?.currentMode?.id) { _, _ in
             resolutionSliderIndex = nil
             if selectedDisplay?.isHiDPI == false { showsOnlyHiDPI = false }
@@ -489,7 +501,7 @@ struct DisplayPage: View {
                 Text(tr("屏幕常亮、合盖任务保持、坏点刷新与颜色检查")).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
             }
 
-            LazyVGrid(columns: [GridItem(.adaptive(minimum: 320), spacing: 12)], spacing: 12) {
+            SymmetricalCardGridLayout(columnCounts: [4, 2, 1], minColumnWidth: 230, spacing: 12) {
                 screenToolCard(
                     title: tr("屏幕常亮"),
                     detail: isDisplayAwakeActive ? (awake.deadline.map { tr("保持到") + " " + $0.formatted(date: .omitted, time: .shortened) } ?? tr("保持常亮中，直到手动停止")) : tr("临时阻止显示器与系统进入睡眠。"),
@@ -510,8 +522,10 @@ struct DisplayPage: View {
                         }
                     } label: {
                         Label(isDisplayAwakeActive ? tr("调整时长") : tr("开启常亮"), systemImage: "sun.max")
+                            .lineLimit(1)
                     }
                     .buttonStyle(SecondaryButtonStyle())
+                    .fixedSize(horizontal: true, vertical: false)
                 }
 
                 screenToolCard(
@@ -521,10 +535,14 @@ struct DisplayPage: View {
                     tint: ForestPalette.moss,
                     active: screenUtility.isPixelRefreshActive
                 ) {
-                    Button(screenUtility.isPixelRefreshActive ? tr("停止刷新") : tr("开始刷新"), systemImage: screenUtility.isPixelRefreshActive ? "stop.fill" : "play.fill") {
+                    Button {
                         if screenUtility.isPixelRefreshActive { screenUtility.stop() } else { screenUtility.startPixelRefresh() }
+                    } label: {
+                        Label(screenUtility.isPixelRefreshActive ? tr("停止刷新") : tr("开始刷新"), systemImage: screenUtility.isPixelRefreshActive ? "stop.fill" : "play.fill")
+                            .lineLimit(1)
                     }
                     .buttonStyle(SecondaryButtonStyle())
+                    .fixedSize(horizontal: true, vertical: false)
                     .disabled(awake.isActive || screenCleaning.isActive || screenUtility.isInspectionActive)
                 }
 
@@ -534,31 +552,48 @@ struct DisplayPage: View {
                     symbol: "viewfinder", tint: ForestPalette.clay,
                     active: screenUtility.isInspectionActive
                 ) {
-                    Button(screenUtility.isInspectionActive ? tr("退出检查") : tr("开始检查"), systemImage: screenUtility.isInspectionActive ? "xmark" : "display") {
+                    Button {
                         if screenUtility.isInspectionActive { screenUtility.stop() } else { screenUtility.startInspection() }
+                    } label: {
+                        Label(screenUtility.isInspectionActive ? tr("退出检查") : tr("开始检查"), systemImage: screenUtility.isInspectionActive ? "xmark" : "display")
+                            .lineLimit(1)
                     }
                     .buttonStyle(SecondaryButtonStyle())
+                    .fixedSize(horizontal: true, vertical: false)
                     .disabled(awake.isActive || screenCleaning.isActive || screenUtility.isPixelRefreshActive)
                 }
 
                 screenToolCard(
                     title: tr("合盖常亮"),
-                    detail: isClamshellKeepAwakeActive
-                        ? tr("任务常亮已开启，直到手动停止。")
-                        : tr("避免合盖锁屏导致 Codex 等 AI 工具停止任务。"),
+                    detail: clamshellAwake.isActive
+                        ? tr("真合盖不休眠已开启（点击停止或退出 Leaf 自动恢复休眠）。")
+                        : (clamshellAwake.systemSleepDisabled
+                           ? tr("检测到系统休眠当前已被禁用，可一键恢复。")
+                           : (clamshellAwake.message ?? tr("通过 pmset 禁用合盖休眠，避免合盖导致 Codex 等 AI 工具中断。"))),
                     symbol: "laptopcomputer",
                     tint: ForestPalette.forest,
                     active: isClamshellKeepAwakeActive
                 ) {
-                    Button(isClamshellKeepAwakeActive ? tr("停止合盖常亮") : tr("开启合盖常亮"), systemImage: isClamshellKeepAwakeActive ? "stop.fill" : "laptopcomputer") {
-                        if isClamshellKeepAwakeActive {
-                            awake.stop()
+                    Button {
+                        if clamshellAwake.isActive {
+                            clamshellAwake.stop()
+                        } else if clamshellAwake.systemSleepDisabled {
+                            clamshellAwake.restoreSystemSleepWithAuth()
                         } else {
-                            awake.start(duration: nil, mode: .system)
+                            clamshellAwake.start()
                         }
+                    } label: {
+                        Label(
+                            clamshellAwake.isActive
+                                ? tr("停止合盖常亮")
+                                : (clamshellAwake.systemSleepDisabled ? tr("恢复系统休眠") : tr("开启合盖常亮")),
+                            systemImage: isClamshellKeepAwakeActive ? "stop.fill" : "laptopcomputer"
+                        )
+                        .lineLimit(1)
                     }
                     .buttonStyle(SecondaryButtonStyle())
-                    .disabled(screenCleaning.isActive || screenUtility.mode != nil)
+                    .fixedSize(horizontal: true, vertical: false)
+                    .disabled(clamshellAwake.isBusy)
                 }
             }
         }
@@ -573,41 +608,58 @@ struct DisplayPage: View {
         @ViewBuilder action: () -> Action
     ) -> some View {
         let shape = RoundedRectangle(cornerRadius: 18, style: .continuous)
-        return HStack(spacing: 14) {
-            Image(systemName: symbol)
-                .font(.system(size: 16, weight: .semibold))
-                .foregroundStyle(tint)
-                .frame(width: 42, height: 42)
-                .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                .accessibilityHidden(true)
+        return VStack(alignment: .leading, spacing: 12) {
+            HStack(alignment: .center, spacing: 8) {
+                Image(systemName: symbol)
+                    .font(.system(size: 15, weight: .semibold))
+                    .foregroundStyle(tint)
+                    .frame(width: 38, height: 38)
+                    .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 12, style: .continuous)
+                            .strokeBorder(tint.opacity(0.18), lineWidth: 0.75)
+                    )
+                    .accessibilityHidden(true)
 
-            VStack(alignment: .leading, spacing: 7) {
-                HStack(spacing: 8) {
-                    Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                Spacer(minLength: 6)
+
+                action()
+            }
+
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(spacing: 6) {
+                    Text(title)
+                        .font(.system(size: 13.5, weight: .semibold))
+                        .foregroundStyle(ForestPalette.ink)
+                        .lineLimit(1)
                     if active {
-                        Label(tr("正在运行"), systemImage: "circle.fill")
-                            .font(.system(size: 9, weight: .medium))
-                            .labelStyle(.titleAndIcon)
-                            .foregroundStyle(ForestPalette.forest)
-                            .imageScale(.small)
+                        HStack(spacing: 4) {
+                            Circle()
+                                .fill(ForestPalette.forest)
+                                .frame(width: 5, height: 5)
+                            Text(tr("正在运行"))
+                                .font(.system(size: 9.5, weight: .semibold))
+                                .foregroundStyle(ForestPalette.forest)
+                        }
+                        .padding(.horizontal, 7)
+                        .padding(.vertical, 3)
+                        .background(ForestPalette.forest.opacity(0.12), in: Capsule())
                     }
                 }
                 Text(detail)
-                    .font(.system(size: 10))
+                    .font(.system(size: 11))
                     .foregroundStyle(ForestPalette.secondaryInk)
-                    .lineLimit(2)
+                    .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
-
-            Spacer(minLength: 8)
-            action()
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 15)
-        .frame(maxWidth: .infinity, minHeight: 92, alignment: .leading)
-        .background(active ? ForestPalette.forest.opacity(0.045) : ForestPalette.card, in: shape)
-        .overlay(shape.strokeBorder(active ? tint.opacity(0.25) : ForestPalette.border, lineWidth: 1))
+        .padding(.horizontal, 15)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(active ? tint.opacity(0.065) : ForestPalette.card, in: shape)
+        .overlay(shape.strokeBorder(active ? tint.opacity(0.32) : ForestPalette.border, lineWidth: 1))
+        .shadow(color: Color.black.opacity(0.03), radius: 5, x: 0, y: 2)
     }
 
     private var displayPicker: some View {
@@ -665,24 +717,33 @@ struct DisplayPage: View {
     }
 
     private func currentDisplayCard(_ display: DisplayScaleDisplay) -> some View {
-        VStack(alignment: .leading, spacing: 22) {
+        let shape = RoundedRectangle(cornerRadius: 24, style: .continuous)
+        let hasLowerSection = !display.isBuiltIn
+            || DisplayScaleModeSelector.refreshModes(from: display.availableModes, current: display.currentMode).count > 1
+        return VStack(alignment: .leading, spacing: 18) {
             ViewThatFits(in: .horizontal) {
-                HStack(spacing: 28) {
-                    displayIllustration(display).frame(width: 220)
-                    HStack(alignment: .center, spacing: 24) {
-                        displaySummary(display)
-                        Spacer(minLength: 0)
-                        displayFactGrid(display)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(alignment: .center, spacing: 26) {
+                    displayIllustration(display).frame(width: 192)
+                    displaySummary(display)
+                    Spacer(minLength: 12)
+                    displayFactGrid(display)
                 }
-                VStack(alignment: .leading, spacing: 18) {
+                VStack(alignment: .leading, spacing: 16) {
+                    HStack(alignment: .center, spacing: 20) {
+                        displayIllustration(display).frame(width: 156)
+                        displaySummary(display)
+                    }
+                    displayFactGrid(display)
+                }
+                VStack(alignment: .leading, spacing: 14) {
                     displaySummary(display)
                     displayFactGrid(display)
                 }
             }
-            Divider().overlay(ForestPalette.border)
-            modeSection(display)
+            if hasLowerSection {
+                Divider().overlay(ForestPalette.border)
+                modeSection(display)
+            }
             if !display.isBuiltIn {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 16) {
@@ -703,74 +764,251 @@ struct DisplayPage: View {
                 }
             }
         }
-        .padding(24)
-        .modifier(GlassCardSurface(cornerRadius: 24, tint: ForestPalette.forest))
+        .padding(.horizontal, 22)
+        .padding(.vertical, 20)
+        .background {
+            ZStack {
+                shape.fill(ForestPalette.card)
+                shape.fill(
+                    LinearGradient(
+                        colors: [
+                            ForestPalette.forest.opacity(0.085),
+                            ForestPalette.moss.opacity(0.03),
+                            ForestPalette.leafGold.opacity(0.035)
+                        ],
+                        startPoint: .topLeading,
+                        endPoint: .bottomTrailing
+                    )
+                )
+            }
+        }
+        .overlay(
+            shape.strokeBorder(
+                LinearGradient(
+                    colors: [Color.white.opacity(0.45), ForestPalette.border],
+                    startPoint: .top,
+                    endPoint: .bottom
+                ),
+                lineWidth: 1
+            )
+        )
+        .shadow(color: Color.black.opacity(0.045), radius: 14, x: 0, y: 5)
     }
 
-    /// Key facts about the active mode, so the hero card carries information
-    /// across its full width instead of leaving the right side empty.
+    /// Structured 2×2 frosted metric tiles giving the right side of the hero card
+    /// crisp visual weight and baseline alignment.
     private func displayFactGrid(_ display: DisplayScaleDisplay) -> some View {
         let mode = display.currentMode
         let rendering = mode.map { $0.isHiDPI ? "HiDPI" : "LoDPI" } ?? "—"
         let scale = mode?.isHiDPI == true ? "2×" : "1×"
         let refresh = mode?.refreshLabel ?? tr("可变")
-        let pixels = mode.map { String(format: tr("%d × %d px"), $0.pixelWidth, $0.pixelHeight) } ?? "—"
-        return Grid(alignment: .leading, horizontalSpacing: 22, verticalSpacing: 12) {
-            GridRow { displayFact(tr("渲染模式"), value: rendering); displayFact(tr("刷新率"), value: refresh) }
-            GridRow { displayFact(tr("显示缩放"), value: scale); displayFact(tr("物理像素"), value: pixels) }
+        let pixels = mode.map { "\($0.pixelWidth) × \($0.pixelHeight)" } ?? "—"
+        return Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
+            GridRow {
+                displayFactTile(tr("渲染模式"), value: rendering, symbol: "sparkles")
+                displayFactTile(tr("刷新率"), value: refresh, symbol: "arrow.triangle.2.circlepath")
+            }
+            GridRow {
+                displayFactTile(tr("显示缩放"), value: scale, symbol: "viewfinder")
+                displayFactTile(tr("物理像素"), value: pixels, symbol: "rectangle.3.group")
+            }
         }
         .fixedSize()
     }
 
-    private func displayFact(_ title: String, value: String) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+    private func displayFactTile(_ title: String, value: String, symbol: String) -> some View {
+        let tileShape = RoundedRectangle(cornerRadius: 12, style: .continuous)
+        return VStack(alignment: .leading, spacing: 5) {
+            HStack(spacing: 4) {
+                Image(systemName: symbol)
+                    .font(.system(size: 9, weight: .semibold))
+                    .foregroundStyle(ForestPalette.forest.opacity(0.75))
+                Text(title)
+                    .font(.system(size: 10, weight: .medium))
+                    .foregroundStyle(ForestPalette.secondaryInk)
+            }
             Text(value)
                 .font(.system(size: 13, weight: .semibold, design: .rounded))
-                .monospacedDigit().foregroundStyle(ForestPalette.ink)
+                .monospacedDigit()
+                .foregroundStyle(ForestPalette.ink)
                 .lineLimit(1)
         }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 9)
+        .frame(minWidth: 112, alignment: .leading)
+        .background(ForestPalette.forest.opacity(0.05), in: tileShape)
+        .overlay(tileShape.strokeBorder(ForestPalette.border, lineWidth: 0.75))
     }
 
+    @ViewBuilder
     private func displayIllustration(_ display: DisplayScaleDisplay) -> some View {
-        VStack(spacing: 0) {
-            ZStack {
-                RoundedRectangle(cornerRadius: 12)
-                    .fill(LinearGradient(colors: [ForestPalette.forest.opacity(0.20), ForestPalette.moss.opacity(0.06)],
-                                         startPoint: .topLeading, endPoint: .bottomTrailing))
-                RoundedRectangle(cornerRadius: 12).strokeBorder(ForestPalette.forest.opacity(0.4), lineWidth: 2)
-                Image(systemName: "leaf.fill").font(.system(size: 27)).foregroundStyle(ForestPalette.forest)
+        if display.isBuiltIn {
+            let showNotch = LeafNotchHider.isSupported(for: display) && !LeafNotchHider.isNotchHidden(for: display)
+            let isLetterboxed = LeafNotchHider.isNotchHidden(for: display)
+            VStack(spacing: 0) {
+                ZStack(alignment: .top) {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [ForestPalette.forest.opacity(0.22), ForestPalette.moss.opacity(0.08)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    RadialGradient(
+                        colors: [ForestPalette.leafGold.opacity(0.22), .clear],
+                        center: .center,
+                        startRadius: 4,
+                        endRadius: 64
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+
+                    if isLetterboxed {
+                        Rectangle()
+                            .fill(ForestPalette.forest.opacity(0.32))
+                            .frame(height: 8)
+                            .clipShape(
+                                UnevenRoundedRectangle(
+                                    topLeadingRadius: 11,
+                                    bottomLeadingRadius: 0,
+                                    bottomTrailingRadius: 0,
+                                    topTrailingRadius: 11
+                                )
+                            )
+                    } else if showNotch {
+                        UnevenRoundedRectangle(
+                            topLeadingRadius: 0,
+                            bottomLeadingRadius: 4,
+                            bottomTrailingRadius: 4,
+                            topTrailingRadius: 0
+                        )
+                        .fill(ForestPalette.forest.opacity(0.55))
+                        .frame(width: 28, height: 6)
+                    }
+
+                    Image(systemName: "leaf.fill")
+                        .font(.system(size: 24))
+                        .foregroundStyle(ForestPalette.forest)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        .offset(y: isLetterboxed ? 3 : 0)
+
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .strokeBorder(ForestPalette.forest.opacity(0.42), lineWidth: 2)
+                }
+                .frame(height: 98)
+                .padding(.horizontal, 12)
+                .animation(.easeInOut(duration: 0.22), value: isLetterboxed)
+
+                // Slim MacBook unibody base lip with centered thumb indent
+                ZStack(alignment: .top) {
+                    UnevenRoundedRectangle(
+                        topLeadingRadius: 2,
+                        bottomLeadingRadius: 6,
+                        bottomTrailingRadius: 6,
+                        topTrailingRadius: 2
+                    )
+                    .fill(
+                        LinearGradient(
+                            colors: [ForestPalette.forest.opacity(0.34), ForestPalette.forest.opacity(0.22)],
+                            startPoint: .top,
+                            endPoint: .bottom
+                        )
+                    )
+                    .frame(height: 7)
+
+                    Capsule()
+                        .fill(ForestPalette.card.opacity(0.75))
+                        .frame(width: 24, height: 2.5)
+                        .offset(y: 1)
+                }
             }
-            .frame(height: 108)
-            Rectangle().fill(ForestPalette.forest.opacity(0.35)).frame(width: 28, height: 12)
-            Capsule().fill(ForestPalette.forest.opacity(0.35)).frame(width: 74, height: 4)
+            .accessibilityHidden(true)
+        } else {
+            VStack(spacing: 0) {
+                ZStack {
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .fill(
+                            LinearGradient(
+                                colors: [ForestPalette.forest.opacity(0.22), ForestPalette.moss.opacity(0.08)],
+                                startPoint: .topLeading,
+                                endPoint: .bottomTrailing
+                            )
+                        )
+                    RadialGradient(
+                        colors: [ForestPalette.leafGold.opacity(0.20), .clear],
+                        center: .center,
+                        startRadius: 4,
+                        endRadius: 64
+                    )
+                    .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
+                    Image(systemName: "leaf.fill")
+                        .font(.system(size: 24))
+                        .foregroundStyle(ForestPalette.forest)
+                    RoundedRectangle(cornerRadius: 11, style: .continuous)
+                        .strokeBorder(ForestPalette.forest.opacity(0.42), lineWidth: 2)
+                }
+                .frame(height: 96)
+                Rectangle()
+                    .fill(ForestPalette.forest.opacity(0.32))
+                    .frame(width: 24, height: 11)
+                Capsule()
+                    .fill(ForestPalette.forest.opacity(0.36))
+                    .frame(width: 68, height: 4)
+            }
+            .accessibilityHidden(true)
         }
-        .accessibilityHidden(true)
     }
 
     private func displaySummary(_ display: DisplayScaleDisplay) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack(spacing: 12) {
+        let controlState = crispControl.state(for: display.id)
+        let isBoostActive = controlState.extraBrightnessEnabled && controlState.brightness > 100
+        let isHDRActive = colorControls.isHDREnabled(displayID: display.id)
+        let isNotchHidden = LeafNotchHider.isNotchHidden(for: display)
+        return VStack(alignment: .leading, spacing: 8) {
+            HStack(spacing: 8) {
                 Label(displayName(display), systemImage: display.isBuiltIn ? "laptopcomputer" : "display")
-                    .font(.system(size: 14, weight: .semibold)).foregroundStyle(ForestPalette.secondaryInk)
+                    .font(.system(size: 13.5, weight: .semibold))
+                    .foregroundStyle(ForestPalette.secondaryInk)
                 if display.isMain {
-                    Label(tr("主显示器"), systemImage: "menubar.rectangle")
-                        .font(.system(size: 10, weight: .semibold)).foregroundStyle(ForestPalette.forest)
-                        .padding(.horizontal, 9).padding(.vertical, 4)
-                        .background(ForestPalette.forest.opacity(0.12), in: Capsule())
+                    heroBadge(tr("主显示器"), symbol: "menubar.rectangle", tint: ForestPalette.forest)
                 } else {
                     Button(tr("设为主显示器")) { controller.setMainDisplay(display) }
                         .buttonStyle(SecondaryButtonStyle())
                         .disabled(display.isMirror || controller.isApplying || controller.isRefreshing)
                 }
+                if isBoostActive {
+                    heroBadge(tr("EDR 增亮"), symbol: "sun.max.fill", tint: ForestPalette.ember)
+                }
+                if isHDRActive {
+                    heroBadge("HDR", symbol: "sparkles.tv", tint: ForestPalette.sky)
+                }
+                if isNotchHidden {
+                    heroBadge(tr("已隐藏刘海"), symbol: "eye.slash", tint: ForestPalette.moss)
+                }
             }
             Text(display.currentResolution ?? tr("未知分辨率"))
-                .font(.system(size: 34, weight: .semibold, design: .rounded))
-                .monospacedDigit().foregroundStyle(ForestPalette.ink)
-                .lineLimit(1).minimumScaleFactor(0.65)
+                .font(.system(size: 36, weight: .semibold, design: .rounded))
+                .monospacedDigit()
+                .foregroundStyle(ForestPalette.ink)
+                .lineLimit(1)
+                .minimumScaleFactor(0.65)
+            if let mode = display.currentMode {
+                Text("\(mode.isHiDPI ? "Retina 2×" : "1×") · \(mode.pixelWidth) × \(mode.pixelHeight) px")
+                    .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                    .monospacedDigit()
+                    .foregroundStyle(ForestPalette.secondaryInk)
+            }
         }
         .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func heroBadge(_ text: String, symbol: String, tint: Color) -> some View {
+        Label(text, systemImage: symbol)
+            .font(.system(size: 10, weight: .semibold))
+            .foregroundStyle(tint)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 3.5)
+            .background(tint.opacity(0.13), in: Capsule())
     }
 
     /// Same segmented control the mode scope uses, so a disabled segment no
@@ -792,30 +1030,29 @@ struct DisplayPage: View {
     }
 
     private func modeSection(_ display: DisplayScaleDisplay) -> some View {
-        VStack(alignment: .leading, spacing: 16) {
-            ViewThatFits(in: .horizontal) {
-                HStack {
-                    Text(tr("分辨率与 HiDPI 模式"))
-                        .font(.system(size: 15, weight: .semibold)).foregroundStyle(ForestPalette.ink)
-                    Spacer(minLength: 16)
-                    modeScope
-                }
-                VStack(alignment: .leading, spacing: 12) {
-                    Text(tr("分辨率与 HiDPI 模式")).font(.system(size: 15, weight: .semibold))
-                    modeScope
-                }
-            }
-            // Built-in panels keep their Apple-managed scaling; only the
-            // refresh rate is user-switchable there. External displays get the
-            // full resolution slider and rendering toggle.
+        VStack(alignment: .leading, spacing: 14) {
             if display.isBuiltIn {
                 refreshRatePicker(display)
-            } else if filteredModes.isEmpty {
-                Text(tr(showsOnlyHiDPI ? "没有 HiDPI 模式" : "没有读取到模式"))
-                    .font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
             } else {
-                resolutionSlider(display)
-                refreshRatePicker(display)
+                ViewThatFits(in: .horizontal) {
+                    HStack {
+                        Text(tr("分辨率与 HiDPI 模式"))
+                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                        Spacer(minLength: 16)
+                        modeScope
+                    }
+                    VStack(alignment: .leading, spacing: 12) {
+                        Text(tr("分辨率与 HiDPI 模式")).font(.system(size: 15, weight: .semibold))
+                        modeScope
+                    }
+                }
+                if filteredModes.isEmpty {
+                    Text(tr(showsOnlyHiDPI ? "没有 HiDPI 模式" : "没有读取到模式"))
+                        .font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
+                } else {
+                    resolutionSlider(display)
+                    refreshRatePicker(display)
+                }
             }
         }
     }
@@ -956,29 +1193,61 @@ struct DisplayPage: View {
                 Label(tr("刷新率"), systemImage: "arrow.triangle.2.circlepath")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(ForestPalette.ink)
-                Spacer()
-                Menu {
-                    ForEach(refreshModes) { mode in
-                        Button {
-                            if !mode.isCurrent { pendingMode = mode }
-                        } label: {
-                            if mode.isCurrent {
-                                Label(mode.refreshLabel ?? tr("可变"), systemImage: "checkmark")
-                            } else {
-                                Text(mode.refreshLabel ?? tr("可变"))
+                Spacer(minLength: 10)
+                if refreshModes.count <= 6 {
+                    HStack(spacing: 6) {
+                        ForEach(refreshModes) { mode in
+                            let label = mode.refreshLabel ?? tr("可变")
+                            Button {
+                                if !mode.isCurrent { pendingMode = mode }
+                            } label: {
+                                Text(label)
+                                    .font(.system(size: 11, weight: mode.isCurrent ? .semibold : .medium, design: .rounded))
+                                    .monospacedDigit()
+                                    .foregroundStyle(mode.isCurrent ? Color.white : ForestPalette.ink)
+                                    .padding(.horizontal, 11)
+                                    .padding(.vertical, 5.5)
+                                    .background(
+                                        mode.isCurrent ? ForestPalette.forest : ForestPalette.forest.opacity(0.07),
+                                        in: Capsule()
+                                    )
+                                    .overlay(
+                                        Capsule().strokeBorder(
+                                            mode.isCurrent ? .clear : ForestPalette.border,
+                                            lineWidth: 0.75
+                                        )
+                                    )
                             }
+                            .buttonStyle(.plain)
+                            .disabled(mode.isCurrent || controller.isApplying)
                         }
-                        .disabled(mode.isCurrent || controller.isApplying)
                     }
-                } label: { menuCapsuleLabel(currentMode.refreshLabel ?? tr("可变")) }
-                .menuStyle(.borderlessButton)
-                .accessibilityLabel(tr("刷新率"))
-                .accessibilityValue(currentMode.refreshLabel ?? tr("可变"))
+                    .accessibilityLabel(tr("刷新率"))
+                    .accessibilityValue(currentMode.refreshLabel ?? tr("可变"))
+                } else {
+                    Menu {
+                        ForEach(refreshModes) { mode in
+                            Button {
+                                if !mode.isCurrent { pendingMode = mode }
+                            } label: {
+                                if mode.isCurrent {
+                                    Label(mode.refreshLabel ?? tr("可变"), systemImage: "checkmark")
+                                } else {
+                                    Text(mode.refreshLabel ?? tr("可变"))
+                                }
+                            }
+                            .disabled(mode.isCurrent || controller.isApplying)
+                        }
+                    } label: { menuCapsuleLabel(currentMode.refreshLabel ?? tr("可变")) }
+                    .menuStyle(.borderlessButton)
+                    .accessibilityLabel(tr("刷新率"))
+                    .accessibilityValue(currentMode.refreshLabel ?? tr("可变"))
+                }
             }
-            .padding(.horizontal, 15)
-            .padding(.vertical, 10)
-            .background(ForestPalette.forest.opacity(0.035), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
-            .overlay(RoundedRectangle(cornerRadius: 16, style: .continuous).strokeBorder(ForestPalette.border, lineWidth: 1))
+            .padding(.horizontal, 14)
+            .padding(.vertical, 9)
+            .background(ForestPalette.forest.opacity(0.04), in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(ForestPalette.border, lineWidth: 0.75))
         }
     }
 

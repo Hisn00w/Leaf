@@ -48,6 +48,7 @@ private struct LeafMainContent: View {
             .environmentObject(services.navigation)
             .environmentObject(LanguageStore.shared)
             .environmentObject(services.awake)
+            .environmentObject(services.clamshellAwake)
             .environmentObject(services.screenCleaning)
             .environmentObject(services.screenUtility)
             .environmentObject(services.volumeEject)
@@ -70,6 +71,7 @@ private final class LeafApplicationDelegate: NSObject, NSApplicationDelegate {
             LeafHostingWindow.make(rootView: LeafMainContent(services: AppServices.shared))
         }
         MenuBarOnlyController.shared.configureAtLaunch()
+        ProtectionIndicatorHider.shared.startIfEnabled()
     }
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { false }
@@ -83,8 +85,12 @@ private final class LeafApplicationDelegate: NSObject, NSApplicationDelegate {
         let services = AppServices.shared
         services.model.restoreFanDriveOnQuit()
         services.awake.stop()
+        services.clamshellAwake.stopForTermination()
         services.screenCleaning.stop()
         services.screenUtility.stop()
+        LeafDisplayControlService.shared.prepareForTermination()
+        LeafGammaService.shared.prepareForTermination()
+        ProtectionIndicatorHider.shared.handleApplicationWillTerminate()
     }
 }
 
@@ -314,6 +320,7 @@ private final class AppServices {
     let model = LeafModel()
     let navigation = AppNavigationState()
     let awake = KeepAwakeController()
+    let clamshellAwake = ClamshellSleepController()
     let screenCleaning = ScreenCleaningController()
     let screenUtility = ScreenUtilityController()
     let volumeEject = VolumeEjectController()
