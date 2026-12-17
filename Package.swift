@@ -7,6 +7,7 @@ let package = Package(
     products: [
         .executable(name: "Leaf", targets: ["Leaf"])
     ],
+    dependencies: [.package(url: "https://github.com/sparkle-project/Sparkle", exact: "2.9.6")],
     targets: [
         .target(
             name: "HardwareSensors",
@@ -16,10 +17,10 @@ let package = Package(
         ),
         .executableTarget(
             name: "Leaf",
-            dependencies: ["HardwareSensors"],
+            dependencies: ["HardwareSensors", .product(name: "Sparkle", package: "Sparkle")],
             path: "Sources/Leaf",
             swiftSettings: [.swiftLanguageMode(.v5)],
-            linkerSettings: [.linkedFramework("IOKit")]
+            linkerSettings: [.linkedFramework("IOKit"), .unsafeFlags(["-Xlinker", "-rpath", "-Xlinker", "@executable_path/../Frameworks"])]
         ),
         .testTarget(
             name: "LeafTests",

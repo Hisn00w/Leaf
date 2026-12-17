@@ -66,6 +66,7 @@ private struct LeafMainContent: View {
 private final class LeafApplicationDelegate: NSObject, NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         AppAppearanceMode.stored.applyToApplication()
+        LeafUpdater.shared.start()
         StatusBarItemController.shared.configure(services: AppServices.shared)
         MenuBarOnlyController.shared.createMainWindow = {
             LeafHostingWindow.make(rootView: LeafMainContent(services: AppServices.shared))

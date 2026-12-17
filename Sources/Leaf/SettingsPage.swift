@@ -38,6 +38,7 @@ struct SettingsPage: View {
     @EnvironmentObject private var model: LeafModel
     @ObservedObject private var language = LanguageStore.shared
     @StateObject private var preferences = ApplicationPreferencesController()
+    @ObservedObject private var updater = LeafUpdater.shared
     @State private var category: LeafSettingsCategory = .general
     @AppStorage("showAISection") private var showAISection = true
     @AppStorage("leaf.menuBarOnly") private var menuBarOnly = false
@@ -280,6 +281,18 @@ struct SettingsPage: View {
                     }
                 }.padding(.vertical, 10)
             }
+            Section {
+                Toggle(tr("自动检查 Leaf 更新"), isOn: Binding(get: { updater.automatic }, set: updater.setAutomatic))
+                HStack {
+                    if let status = updater.status {
+                        Text(tr(status)).foregroundStyle(ForestPalette.secondaryInk)
+                    } else if updater.automatic {
+                        Text(tr("每天检查一次，安装前询问。")).foregroundStyle(ForestPalette.secondaryInk)
+                    }
+                    Spacer()
+                    Button(tr("检查 Leaf 更新…")) { updater.check() }.disabled(!updater.canCheck)
+                }
+            }.disabled(Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") == nil)
             Section(tr("诊断")) {
                 HStack { rowLabel(tr("本机诊断报告"), tr("用于排查系统指标和功能状态。")); Spacer(); Button(tr("导出…")) { preferences.exportDiagnostics(model: model) }.disabled(preferences.exporting) }
                 Text(tr("报告只含系统版本、指标和功能状态，不含会话、文件清单或进程名称。"))

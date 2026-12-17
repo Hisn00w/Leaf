@@ -15,6 +15,9 @@ macos_sdk_path="$(xcrun --sdk macosx --show-sdk-path)"
 macos_sdk_version="$(xcrun --sdk macosx --show-sdk-version)"
 build_arguments=(-c "$configuration" --sdk "$macos_sdk_path"
     -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$macos_sdk_version")
+if [[ "${LEAF_UNIVERSAL:-0}" == 1 ]]; then
+    build_arguments+=(--arch arm64 --arch x86_64)
+fi
 swift build "${build_arguments[@]}"
 binary_directory="$(swift build "${build_arguments[@]}" --show-bin-path)"
 
@@ -33,6 +36,9 @@ PY
 
 rm -rf "$app_path"
 mkdir -p "$app_path/Contents/MacOS" "$app_path/Contents/Resources"
+framework="$app_path/Contents/Frameworks/Sparkle.framework"
+ditto "$binary_directory/Sparkle.framework" "$framework"
+cp .build/artifacts/sparkle/Sparkle/LICENSE "$app_path/Contents/Resources/Sparkle-LICENSE.txt"
 cp "$binary_directory/Leaf" "$app_path/Contents/MacOS/Leaf"
 cp "$project_root/Assets/AppIcon.icns" "$app_path/Contents/Resources/AppIcon.icns"
 if [[ -d "$project_root/Assets/Adapters" ]]; then
@@ -80,6 +86,16 @@ cat > "$app_path/Contents/Info.plist" <<'PLIST'
     <string>0.1.0</string>
     <key>CFBundleVersion</key>
     <string>1</string>
+    <key>SUFeedURL</key>
+    <string>https://github.com/Hisn00w/Leaf/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key>
+    <string>FCgTaplhcnBlmEbB9QLrdNu7wznoxa8dQmXIXgieF4A=</string>
+    <key>SUEnableAutomaticChecks</key>
+    <true/>
+    <key>SUScheduledCheckInterval</key>
+    <integer>86400</integer>
+    <key>SUAutomaticallyUpdate</key>
+    <false/>
     <key>LSApplicationCategoryType</key>
     <string>public.app-category.utilities</string>
     <key>LSMinimumSystemVersion</key>
@@ -91,6 +107,10 @@ cat > "$app_path/Contents/Info.plist" <<'PLIST'
 </dict>
 </plist>
 PLIST
+if [[ -n "${LEAF_VERSION:-}" ]]; then
+    plutil -replace CFBundleShortVersionString -string "$LEAF_VERSION" "$app_path/Contents/Info.plist"
+    plutil -replace CFBundleVersion -string "${LEAF_BUILD:?Missing build number}" "$app_path/Contents/Info.plist"
+fi
 
 # Export copies can carry Finder metadata; it must not end up inside a signed
 # bundle or notarization rejects the archive.
@@ -103,11 +123,14 @@ signing_identity="${LEAF_CODESIGN_IDENTITY:--}"
 if [[ "$signing_identity" == "-" ]]; then
     /usr/bin/codesign --force --sign - "$app_path"
 else
+    for item in XPCServices/Downloader.xpc XPCServices/Installer.xpc Updater.app Autoupdate .; do
+        codesign --force --options runtime --timestamp --sign "$signing_identity" "$framework/Versions/B/$item"
+    done
     # Hardened runtime and a secure timestamp are mandatory for notarization.
     /usr/bin/codesign --force --options runtime --timestamp \
         --identifier "com.leaf.mac" --sign "$signing_identity" "$app_path"
 fi
-/usr/bin/codesign --verify --strict "$app_path"
+/usr/bin/codesign --verify --deep --strict "$app_path"
 if [[ "$signing_identity" == "-" ]]; then
     printf 'Signed ad-hoc: Gatekeeper warns on other Macs until the build is\n'
     printf 'signed with a Developer ID and notarized. See README "Signing".\n'

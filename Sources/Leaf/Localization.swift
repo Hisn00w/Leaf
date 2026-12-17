@@ -392,6 +392,13 @@ enum AppLocalization {
     }
 
     private static let englishPhrases: [String: String] = [
+        "发现新版本": "Update available",
+        "暂无可用更新": "No updates available",
+        "检查更新失败": "Update check failed",
+        "正在检查更新…": "Checking for updates…",
+        "自动检查 Leaf 更新": "Automatically check for Leaf updates",
+        "每天检查一次，安装前询问。": "Check daily and ask before installing.",
+        "检查 Leaf 更新…": "Check for Leaf updates…",
         "渲染模式": "Rendering", "显示缩放": "Scaling", "物理像素": "Pixels", "%d × %d px": "%d × %d px",
         "所选附件正在使用、已变化或无法确认状态，已保留。请稍后重新扫描。": "Selected attachments are in use, changed, or could not be verified. They were preserved. Scan again later.",
         "微信运行中也可扫描；清理时会跳过正在使用或已经变化的附件。": "You can scan while WeChat is running. Attachments in use or changed since scanning are skipped during cleanup.",
@@ -1057,6 +1064,13 @@ enum AppLocalization {
     ]
 
     private static let traditionalPhrases: [String: String] = [
+        "发现新版本": "發現新版本",
+        "暂无可用更新": "暫無可用更新",
+        "检查更新失败": "檢查更新失敗",
+        "正在检查更新…": "正在檢查更新…",
+        "自动检查 Leaf 更新": "自動檢查 Leaf 更新",
+        "每天检查一次，安装前询问。": "每天檢查一次，安裝前詢問。",
+        "检查 Leaf 更新…": "檢查 Leaf 更新…",
         "渲染模式": "算繪模式", "显示缩放": "顯示縮放", "物理像素": "像素", "%d × %d px": "%d × %d px",
         "所选附件正在使用、已变化或无法确认状态，已保留。请稍后重新扫描。": "所選附件正在使用、已變更或無法確認狀態，已保留。請稍後重新掃描。",
         "微信运行中也可扫描；清理时会跳过正在使用或已经变化的附件。": "微信執行中也可掃描；清理時會略過正在使用或已變更的附件。",

@@ -139,3 +139,24 @@ A successful package build does not mean every maintenance recipe is finished.
 - Adaptive fan and battery policies, full background-item/admin control, and multi-source update installation are incomplete.
 - AI database and worktree maintenance stays read-only; file-session age filtering is review-based.
 - Configurable shortcuts and alerts are not implemented. Gatekeeper prompts stay until a Developer ID certificate and notarization profile are supplied to the packaging scripts.
+
+### Leaf 自身更新（Sparkle）
+
+打包后的 Leaf 默认每天检查一次更新，安装前询问。可在「设置 → 关于 Leaf」手动检查或关闭自动检查。旧版需手动安装一次包含 Sparkle 的版本。更新源为
+`https://github.com/Hisn00w/Leaf/releases/latest/download/appcast.xml`，每个稳定版都要同时发布清单和对应的通用 ZIP。
+
+发布者首次配置：在持有签名密钥的 Mac 上运行 `swift build`，用
+`.build/artifacts/sparkle/Sparkle/bin/generate_keys --account com.leaf.mac -p`
+核对公钥与 `scripts/package-app.sh` 中的 SUPublicEDKey 一致。使用同一工具的
+`--account com.leaf.mac -x <仓库外的安全文件路径>` 导出私钥，妥善保管备份，将文件内容存入 GitHub Actions 仓库密钥 `SPARKLE_PRIVATE_KEY`。不要提交私钥。更换公钥会导致旧客户端无法验证新包。
+
+推送递增的稳定标签（如 `v0.1.1`）触发发布工作流。构建号为 major × 1000000 + minor × 1000 + patch，后两段各最多三位。工作流默认使用临时应用签名，未公证。Sparkle 签名仅验证更新包，不能替代 Developer ID 和 Apple 公证。若要沿用正式签名，发布前需在 runner 导入对应证书、设置 LEAF_CODESIGN_IDENTITY 并接入公证流程。
+
+本地验证（不上传）：
+
+```sh
+LEAF_UNIVERSAL=1 LEAF_VERSION=0.1.1 LEAF_BUILD=1001 ./scripts/package-app.sh
+./scripts/sparkle-release.sh
+```
+
+脚本会在 dist/updates 生成版本化 ZIP 和 appcast.xml，并用应用内公钥核验 ZIP 签名。

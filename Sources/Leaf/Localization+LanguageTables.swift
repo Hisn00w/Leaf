@@ -114,6 +114,13 @@ extension L10n {
     /// Direct phrase translations keyed by the Simplified Chinese source, for
     /// strings that have no typed `Plain` case (falls back to English).
     static let germanPhrases: [String: String] = [
+        "发现新版本": "Update verfügbar",
+        "暂无可用更新": "Keine Updates verfügbar",
+        "检查更新失败": "Updateprüfung fehlgeschlagen",
+        "正在检查更新…": "Suche nach Updates…",
+        "自动检查 Leaf 更新": "Automatisch nach Leaf-Updates suchen",
+        "每天检查一次，安装前询问。": "Täglich prüfen und vor der Installation fragen.",
+        "检查 Leaf 更新…": "Nach Leaf-Updates suchen…",
         "渲染模式": "Darstellung", "显示缩放": "Skalierung", "物理像素": "Pixel", "%d × %d px": "%d × %d px"
     ]
 
@@ -230,6 +237,13 @@ extension L10n {
     /// Direct phrase translations keyed by the Simplified Chinese source, for
     /// strings that have no typed `Plain` case (falls back to English).
     static let frenchPhrases: [String: String] = [
+        "发现新版本": "Mise à jour disponible",
+        "暂无可用更新": "Aucune mise à jour disponible",
+        "检查更新失败": "Échec de la vérification",
+        "正在检查更新…": "Recherche en cours…",
+        "自动检查 Leaf 更新": "Rechercher automatiquement les mises à jour de Leaf",
+        "每天检查一次，安装前询问。": "Vérifier chaque jour et demander avant l’installation.",
+        "检查 Leaf 更新…": "Rechercher les mises à jour de Leaf…",
         "渲染模式": "Rendu", "显示缩放": "Échelle", "物理像素": "Pixels", "%d × %d px": "%d × %d px"
     ]
 
@@ -346,6 +360,13 @@ extension L10n {
     /// Direct phrase translations keyed by the Simplified Chinese source, for
     /// strings that have no typed `Plain` case (falls back to English).
     static let japanesePhrases: [String: String] = [
+        "发现新版本": "新しいバージョンがあります",
+        "暂无可用更新": "更新はありません",
+        "检查更新失败": "更新の確認に失敗しました",
+        "正在检查更新…": "更新を確認中…",
+        "自动检查 Leaf 更新": "Leaf の更新を自動で確認",
+        "每天检查一次，安装前询问。": "毎日確認し、インストール前に通知します。",
+        "检查 Leaf 更新…": "Leaf の更新を確認…",
         "渲染模式": "レンダリング", "显示缩放": "スケーリング", "物理像素": "ピクセル", "%d × %d px": "%d × %d px"
     ]
 
@@ -462,6 +483,13 @@ extension L10n {
     /// Direct phrase translations keyed by the Simplified Chinese source, for
     /// strings that have no typed `Plain` case (falls back to English).
     static let koreanPhrases: [String: String] = [
+        "发现新版本": "새 버전 발견",
+        "暂无可用更新": "사용 가능한 업데이트 없음",
+        "检查更新失败": "업데이트 확인 실패",
+        "正在检查更新…": "업데이트 확인 중…",
+        "自动检查 Leaf 更新": "Leaf 업데이트 자동 확인",
+        "每天检查一次，安装前询问。": "매일 확인하고 설치 전에 묻습니다.",
+        "检查 Leaf 更新…": "Leaf 업데이트 확인…",
         "渲染模式": "렌더링", "显示缩放": "스케일링", "物理像素": "픽셀", "%d × %d px": "%d × %d px"
     ]
 }
