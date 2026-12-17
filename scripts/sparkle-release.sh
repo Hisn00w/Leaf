@@ -29,6 +29,21 @@ guard key.isValidSignature(Data(base64Encoded: args[2])!, for: bytes) else {
 }
 SW
 base="https://github.com/Hisn00w/Leaf/releases"
+notes="../../docs/releases/v$version.md"
+summary=""
+if [[ -s "$notes" ]]; then
+    summary=$(python3 - "$notes" <<'PYTHON'
+from html import escape
+from pathlib import Path
+import sys
+for line in Path(sys.argv[1]).read_text().splitlines():
+    if line.startswith(("## ", "- ")):
+        tag = "h3" if line.startswith("## ") else "p"
+        text = escape(line.split(" ", 1)[1].replace("**", ""))
+        print(f"<{tag}>{text}</{tag}>")
+PYTHON
+)
+fi
 cat > appcast.xml <<XML
 <?xml version="1.0" encoding="utf-8"?>
 <rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
@@ -42,7 +57,7 @@ cat > appcast.xml <<XML
       <sparkle:version>$build</sparkle:version>
       <sparkle:shortVersionString>$version</sparkle:shortVersionString>
       <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
-      <description><![CDATA[<a href="$base/tag/v$version">Leaf $version · GitHub Release Notes</a>]]></description>
+      <description><![CDATA[$summary<a href="$base/tag/v$version">Leaf $version · 更新说明 / Release notes</a>]]></description>
       <enclosure url="$base/download/v$version/$archive" sparkle:edSignature="$signature" length="$(stat -f %z "$archive")" type="application/octet-stream"/>
     </item>
   </channel>

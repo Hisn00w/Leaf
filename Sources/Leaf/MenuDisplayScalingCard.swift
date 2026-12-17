@@ -113,7 +113,7 @@ struct MenuDisplayScalingCard: View {
                     }
                 }
                 HStack {
-                    Text(tr("刷新率"))
+                    Text(LanguageStore.shared.text(.displayRefreshRate))
                     Spacer()
                     let rates = DisplayScaleModeSelector.refreshModes(from: display.availableModes, current: display.currentMode)
                     if rates.count > 1 {
@@ -125,7 +125,7 @@ struct MenuDisplayScalingCard: View {
                         } label: { Text(display.currentMode?.refreshLabel ?? tr("可变")) }
                         .menuStyle(.borderlessButton).fixedSize()
                         .disabled(controller.isApplying)
-                        .accessibilityLabel(tr("刷新率"))
+                        .accessibilityLabel(LanguageStore.shared.text(.displayRefreshRate))
                     } else { Text(display.currentMode?.refreshLabel ?? tr("可变")) }
                 }
                 .font(.system(size: 11))

@@ -24,4 +24,10 @@ jobs:
       - name: Publish update
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" --verify-tag --generate-notes dist/updates/Leaf-*.zip dist/updates/appcast.xml
+        run: |
+          notes="docs/releases/$GITHUB_REF_NAME.md"
+          args=(--generate-notes)
+          if [[ -s "$notes" ]]; then
+            args=(--notes-file "$notes")
+          fi
+          gh release create "$GITHUB_REF_NAME" --verify-tag "${args[@]}" dist/updates/Leaf-*.zip dist/updates/appcast.xml

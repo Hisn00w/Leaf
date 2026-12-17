@@ -471,7 +471,7 @@ struct DisplayPage: View {
                 Text(tr("显示与屏幕工具"))
                     .font(.system(size: 23, weight: .semibold, design: .rounded))
                     .foregroundStyle(ForestPalette.ink)
-                Text(tr("管理内建与外接显示器的分辨率，并检查屏幕与保持任务运行。"))
+                Text(LanguageStore.shared.text(.displayManagementSubtitle))
                     .font(.system(size: 12))
                     .foregroundStyle(ForestPalette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
@@ -806,7 +806,7 @@ struct DisplayPage: View {
         return Grid(alignment: .leading, horizontalSpacing: 10, verticalSpacing: 10) {
             GridRow {
                 displayFactTile(tr("渲染模式"), value: rendering, symbol: "sparkles")
-                displayFactTile(tr("刷新率"), value: refresh, symbol: "arrow.triangle.2.circlepath")
+                displayFactTile(LanguageStore.shared.text(.displayRefreshRate), value: refresh, symbol: "arrow.triangle.2.circlepath")
             }
             GridRow {
                 displayFactTile(tr("显示缩放"), value: scale, symbol: "viewfinder")
@@ -1190,7 +1190,7 @@ struct DisplayPage: View {
         let refreshModes = DisplayScaleModeSelector.refreshModes(from: display.availableModes, current: display.currentMode)
         if refreshModes.count > 1, let currentMode = display.currentMode {
             HStack(spacing: 12) {
-                Label(tr("刷新率"), systemImage: "arrow.triangle.2.circlepath")
+                Label(LanguageStore.shared.text(.displayRefreshRate), systemImage: "arrow.triangle.2.circlepath")
                     .font(.system(size: 12, weight: .semibold))
                     .foregroundStyle(ForestPalette.ink)
                 Spacer(minLength: 10)
@@ -1222,7 +1222,7 @@ struct DisplayPage: View {
                             .disabled(mode.isCurrent || controller.isApplying)
                         }
                     }
-                    .accessibilityLabel(tr("刷新率"))
+                    .accessibilityLabel(LanguageStore.shared.text(.displayRefreshRate))
                     .accessibilityValue(currentMode.refreshLabel ?? tr("可变"))
                 } else {
                     Menu {
@@ -1240,7 +1240,7 @@ struct DisplayPage: View {
                         }
                     } label: { menuCapsuleLabel(currentMode.refreshLabel ?? tr("可变")) }
                     .menuStyle(.borderlessButton)
-                    .accessibilityLabel(tr("刷新率"))
+                    .accessibilityLabel(LanguageStore.shared.text(.displayRefreshRate))
                     .accessibilityValue(currentMode.refreshLabel ?? tr("可变"))
                 }
             }
