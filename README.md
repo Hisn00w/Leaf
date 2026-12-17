@@ -43,7 +43,7 @@ Unzip the download and move **Leaf.app** to **Applications**. This build is ad-h
 
 ## Features
 
-These screenshots were captured in Leaf v0.1.1 with the Forest Dawn theme. In v0.1.2, the refresh rate and Display description also follow the selected language. Select any screenshot to view it at full size.
+These screenshots use the Forest Dawn theme. The Display controls and Screen tools were captured in Leaf v0.1.2; the other screenshots were captured in Leaf v0.1.1. Select any screenshot to view it at full size.
 
 ### Cleanup and storage
 
