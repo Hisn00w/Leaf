@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg">
-    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.0%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf DMG 다운로드">
+  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip">
+    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.2%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf ZIP 다운로드">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="최신 릴리스">
@@ -36,7 +36,7 @@ Leaf는 캐시를 정리하고, 설치된 소프트웨어를 살펴보고, 유�
 
 ## 다운로드
 
-- **직접 다운로드**: [Leaf-0.1.0.dmg](https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg) (macOS 14+)
+- **직접 다운로드**: [Leaf-0.1.2.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip) (macOS 14+)
 - **전체 릴리스**: [GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
 
 ## 기능

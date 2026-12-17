@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg">
-    <img src="https://img.shields.io/badge/下载-Leaf%20v0.1.0%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="下载 Leaf DMG">
+  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip">
+    <img src="https://img.shields.io/badge/下载-Leaf%20v0.1.2%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="下载 Leaf ZIP">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="最新版本">
@@ -36,10 +36,10 @@ Leaf 是一款原生 macOS 维护工具，用来清理缓存、查看已安装�
 
 ## 下载安装
 
-- **直接下载安装包**：[Leaf-0.1.0.dmg](https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg)（macOS 14+）
+- **直接下载安装包**：[Leaf-0.1.2.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip)（macOS 14+）
 - **全部版本**：[GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
 
-双击打开 `.dmg`，将 `Leaf.app` 拖入「应用程序（`Applications`）」即可。由于当前发布包为 ad-hoc 签名，首次打开若遇系统安全提示，可在终端执行：
+解压 `Leaf-0.1.2.zip`，将 `Leaf.app` 拖入「应用程序（`Applications`）」即可。由于当前发布包为 ad-hoc 签名，首次打开若遇系统安全提示，可在终端执行：
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Leaf.app
@@ -110,7 +110,7 @@ LEAF_NOTARY_PROFILE=leaf-notary \
 ./scripts/package-dmg.sh
 ```
 
-当前版本号为 `0.1.0`（build 1），最低系统版本为 macOS 14.0。
+当前发布版本为 `0.1.2`（build 1002），最低系统版本为 macOS 14.0。
 
 ## 语言
 

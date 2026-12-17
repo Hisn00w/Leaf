@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg">
-    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.0%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf DMG をダウンロード">
+  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip">
+    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.2%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf ZIP をダウンロード">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="最新リリース">
@@ -36,7 +36,7 @@ Leaf は、キャッシュの整理、インストール済みソフトウェア
 
 ## ダウンロード
 
-- **直接ダウンロード**：[Leaf-0.1.0.dmg](https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg)（macOS 14+）
+- **直接ダウンロード**：[Leaf-0.1.2.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip)（macOS 14+）
 - **すべてのリリース**：[GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
 
 ## 機能

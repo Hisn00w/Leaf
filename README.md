@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.1/Leaf-0.1.1.zip">
-    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.1%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Download Leaf ZIP">
+  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip">
+    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.2%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Download Leaf ZIP">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="Latest Release">
@@ -36,14 +36,14 @@ Leaf is a native macOS utility for cleaning caches, reviewing installed software
 
 ## Download
 
-- **Direct download**: [Leaf-0.1.1.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.1/Leaf-0.1.1.zip) (macOS 14+)
+- **Direct download**: [Leaf-0.1.2.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip) (macOS 14+)
 - **All releases**: [GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
 
 Unzip the download and move **Leaf.app** to **Applications**. This build is ad-hoc signed and has not been notarized by Apple. If you use v0.1.0, install this update manually once. Future updates are available in **Settings → About Leaf**.
 
 ## Features
 
-Explore Leaf v0.1.1 in English with the Forest Dawn theme. Select any screenshot to view it at full size.
+These screenshots were captured in Leaf v0.1.1 with the Forest Dawn theme. In v0.1.2, the refresh rate and Display description also follow the selected language. Select any screenshot to view it at full size.
 
 ### Cleanup and storage
 

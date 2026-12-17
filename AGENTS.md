@@ -12,6 +12,12 @@ swift test
 
 Dependencies are managed with Swift Package Manager. The `Leaf` executable target depends on `HardwareSensors` (IOKit). The language mode is Swift 5. After interface or behavior changes, run the related tests. The package script writes `dist/Leaf.app`.
 
+## Release checklist
+
+- Before tagging a release, update the download badges, direct asset links, installation instructions and current version/build references in `README.md` and every `docs/README.*.md`. Include the changes in the release commit. Keep historical references accurate and label older screenshots with their actual version.
+- Write Chinese and English notes in `docs/releases/vX.Y.Z.md`. After publishing, verify the GitHub Latest release, README download links and Sparkle appcast point to the same version and archive.
+- Use a temporary, non-indexed location for screenshot copies of Leaf. Remove only the temporary copies you created after they exit. Do not leave extra launchable copies under `dist/guide` or move a running app.
+
 ## Language
 
 Interface copy uses Simplified Chinese as the lookup key, resolved by `tr()` in `Sources/Leaf/Localization.swift`. Navigation and status sentences live in `L10n`. Structured German, French, Japanese, and Korean translations live in `Sources/Leaf/Localization+LanguageTables.swift`.
