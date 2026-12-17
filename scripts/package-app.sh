@@ -13,8 +13,12 @@ cd "$project_root"
 # deployment target as its SDK and AppKit selects legacy compatibility visuals.
 macos_sdk_path="$(xcrun --sdk macosx --show-sdk-path)"
 macos_sdk_version="$(xcrun --sdk macosx --show-sdk-version)"
-build_arguments=(-c "$configuration" --sdk "$macos_sdk_path"
-    -Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$macos_sdk_version")
+build_arguments=(-c "$configuration" --sdk "$macos_sdk_path")
+# Xcode 26 universal builds pass SwiftPM's -Xlinker arguments to clang
+# directly. Let Xcode derive its platform version from the selected SDK.
+if [[ "${macos_sdk_version%%.*}" -ge 27 ]]; then
+    build_arguments+=(-Xlinker -platform_version -Xlinker macos -Xlinker 14.0 -Xlinker "$macos_sdk_version")
+fi
 if [[ "${LEAF_UNIVERSAL:-0}" == 1 ]]; then
     build_arguments+=(--arch arm64 --arch x86_64)
 fi
