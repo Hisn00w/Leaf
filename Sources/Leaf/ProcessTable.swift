@@ -185,9 +185,12 @@ struct ProcessStopButton: View {
                 Button(tr("取消"), role: .cancel) { pending = nil }
             } message: {
                 if let pending {
-                    Text(record.name + " · PID " + String(record.id) + "\n" + (pending.executableURL?.path ?? "—") + "\n\n" + (pending.usesApplicationQuit
+                    let path = pending.executableURL?.path ?? "—"
+                    let warning = pending.usesApplicationQuit
                         ? tr("应用可以提示保存或拒绝退出。最多等待 15 秒，不会强制结束。")
-                        : tr("这是后台或命令行进程。结束可能中断任务或丢失未保存内容；不会自动重试或升级为强制结束。")))
+                        : tr("这是后台或命令行进程。结束可能中断任务或丢失未保存内容；不会自动重试或升级为强制结束。")
+                    let message = "\(record.name) · PID \(record.id)\n\(path)\n\n\(warning)"
+                    Text(message)
                 }
             }
             .alert(tr("进程信息"), isPresented: Binding(get: { error != nil }, set: { if !$0 { error = nil } })) {

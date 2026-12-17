@@ -336,7 +336,9 @@ struct StartupItemsView: View {
             }
             Button(t("取消", "Cancel"), role: .cancel) { pending = nil }
         } message: {
-            Text((pending?.label ?? "") + "\n" + (pending?.url.path ?? "") + "\n" + t("停用会停止当前服务并阻止再次自动加载；启用可能立即启动后台进程。文件不会被删除。", "Disabling stops the service and prevents automatic loading. Enabling may start a background process immediately. Its file is retained."))
+            let warning = t("停用会停止当前服务并阻止再次自动加载；启用可能立即启动后台进程。文件不会被删除。", "Disabling stops the service and prevents automatic loading. Enabling may start a background process immediately. Its file is retained.")
+            let lines: [String] = [pending?.label ?? "", pending?.url.path ?? "", warning]
+            Text(lines.joined(separator: "\n"))
         }
     }
 
