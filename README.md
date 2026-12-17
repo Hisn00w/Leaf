@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg">
-    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.0%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Download Leaf DMG">
+  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.1/Leaf-0.1.1.zip">
+    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.1%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Download Leaf ZIP">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="Latest Release">
@@ -36,33 +36,141 @@ Leaf is a native macOS utility for cleaning caches, reviewing installed software
 
 ## Download
 
-- **Direct download**: [Leaf-0.1.0.dmg](https://github.com/Hisn00w/Leaf/releases/download/v0.1.0/Leaf-0.1.0.dmg) (macOS 14+)
+- **Direct download**: [Leaf-0.1.1.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.1/Leaf-0.1.1.zip) (macOS 14+)
 - **All releases**: [GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
 
-Open the `.dmg` and drag `Leaf.app` into **Applications**. Because current releases are ad-hoc signed, if macOS blocks the first launch, run:
-
-```sh
-xattr -dr com.apple.quarantine /Applications/Leaf.app
-```
+Unzip the download and move **Leaf.app** to **Applications**. This build is ad-hoc signed and has not been notarized by Apple. If you use v0.1.0, install this update manually once. Future updates are available in **Settings → About Leaf**.
 
 ## Features
 
-| Area | What it does |
-| --- | --- |
-| **Clean** | Scan app, browser, developer, and log caches. Review items, skip occupied files, exclude paths, then move approved items to Trash. AI care lives here as a dedicated scan for Claude file sessions and related leftovers. |
-| **Software** | List installed apps with bundle and data sizes, search and sort, and run reviewed batch Trash operations. Check Homebrew Formula/Cask updates (with version ignores) and Sparkle feeds. An App Store Updates link does not install updates. |
-| **Optimize** | Four maintenance adapters: Quick Look services/thumbnails, invalid preferences, and broken user-command links. Tasks are off by default, run in sequence, and report per-item results. |
-| **Disk** | Scan a selected folder or known root. Show progressive results, largest files, capacity-sized leaves, drill-down, adjacent file lists, path actions, and reviewed Trash. |
-| **Status** | Live CPU, memory, disk, network, battery, and process readings. The menu bar can show charge, health, and cycle count. A battery page draws a live power-split diagram (adapter → battery/system → CPU/other). |
-| **History** | Local activity timeline for cleanup and maintenance runs. |
-| **Settings** | Language, launch at login, menu icon/metrics, tool preferences, permissions, exclusions, local diagnostic export, and About. |
+Explore Leaf v0.1.1 in English with the Forest Dawn theme. Select any screenshot to view it at full size.
 
-Menu-bar extras include timed or indefinite keep-awake, a screen-cleaning overlay that blocks input, and removable-volume ejection.
+### Cleanup and storage
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/clean.jpg"><img src="docs/screenshots/clean.jpg" width="100%" alt="Leaf — Cache cleanup"></a>
+      <br><strong>Cache cleanup</strong><br>
+      Scan app, browser and developer caches alongside logs. Exclude paths you want to keep, then confirm before moving selected files to the Trash.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/disk.jpg"><img src="docs/screenshots/disk.jpg" width="100%" alt="Leaf — Disk space"></a>
+      <br><strong>Disk space</strong><br>
+      Scan a folder or the whole disk. Larger leaves represent larger items. Open a folder to find the files taking up the most space.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/ai.jpg"><img src="docs/screenshots/ai.jpg" width="100%" alt="Leaf — AI Care"></a>
+      <br><strong>AI Care</strong><br>
+      Measure local AI tool storage without opening conversation content. Keep all conversations or review older file-based sessions by age.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/wechat.jpg"><img src="docs/screenshots/wechat.jpg" width="100%" alt="Leaf — WeChat cleanup"></a>
+      <br><strong>WeChat cleanup</strong><br>
+      Review downloaded attachments by file metadata. Nothing starts selected. Leaf skips busy or changed files and leaves chat databases alone.
+    </td>
+  </tr>
+</table>
+
+### Apps and maintenance
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/apps.jpg"><img src="docs/screenshots/apps.jpg" width="100%" alt="Leaf — Uninstall"></a>
+      <br><strong>Uninstall</strong><br>
+      Search and sort installed apps. Compare each app’s size with its related data and choose what to move to the Trash.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/updates.jpg"><img src="docs/screenshots/updates.jpg" width="100%" alt="Leaf — App updates"></a>
+      <br><strong>App updates</strong><br>
+      Check compatible Sparkle feeds, open App Store updates or review Homebrew formulae and casks. Skip individual package versions.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/startup.jpg"><img src="docs/screenshots/startup.jpg" width="100%" alt="Leaf — Startup items"></a>
+      <br><strong>Startup items</strong><br>
+      Inspect launch agents, daemons and embedded helpers. See whether items are registered, running or disabled, then open Login Items to manage them.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/optimize.jpg"><img src="docs/screenshots/optimize.jpg" width="100%" alt="Leaf — Optimize"></a>
+      <br><strong>Optimize</strong><br>
+      Refresh Quick Look services or rebuild thumbnail caches when previews fail. Run read-only checks for invalid preferences and broken command links.
+    </td>
+  </tr>
+</table>
+
+### Displays and system health
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/display.jpg"><img src="docs/screenshots/display.jpg" width="100%" alt="Leaf — Display controls"></a>
+      <br><strong>Display controls</strong><br>
+      Compare effective resolution and physical pixels. Adjust scaling, refresh rate, brightness and color on supported built-in and external displays.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/screen.jpg"><img src="docs/screenshots/screen.jpg" width="100%" alt="Leaf — Screen tools"></a>
+      <br><strong>Screen tools</strong><br>
+      Keep the display awake, inspect solid colors or cycle colors to check stuck pixels. On macOS 27.3+, hiding a protection indicator leaves the underlying app permissions unchanged.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/status.jpg"><img src="docs/screenshots/status.jpg" width="100%" alt="Leaf — Live status"></a>
+      <br><strong>Live status</strong><br>
+      Track CPU, GPU, memory, storage and network use. Follow power from the charger to the battery and system. Check temperatures, fan speeds, peripheral batteries and running processes.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/activity.jpg"><img src="docs/screenshots/activity.jpg" width="100%" alt="Leaf — Activity log"></a>
+      <br><strong>Activity log</strong><br>
+      Find cleanup and maintenance runs on the calendar. Compare daily, weekly and cumulative activity, then review the actions and space reclaimed on this Mac.
+    </td>
+  </tr>
+</table>
+
+### Settings and updates
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/general.jpg"><img src="docs/screenshots/general.jpg" width="100%" alt="Leaf — General"></a>
+      <br><strong>General</strong><br>
+      Choose a language and theme, launch Leaf at login or run it from the menu bar. Choose whether AI Care appears under Clean.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/menu.jpg"><img src="docs/screenshots/menu.jpg" width="100%" alt="Leaf — Menu bar"></a>
+      <br><strong>Menu bar</strong><br>
+      Pick which processor, memory, disk and network cards appear in the panel. Customize battery information beside the menu bar icon.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/tools.jpg"><img src="docs/screenshots/tools.jpg" width="100%" alt="Leaf — Tool preferences"></a>
+      <br><strong>Tool preferences</strong><br>
+      Set a timer for screen cleaning, choose what stays awake and decide when fan control returns to macOS. Quick actions also let you eject removable drives.
+    </td>
+    <td width="50%" valign="top">
+      <a href="docs/screenshots/privacy.jpg"><img src="docs/screenshots/privacy.jpg" width="100%" alt="Leaf — Permissions and data"></a>
+      <br><strong>Permissions and data</strong><br>
+      Review Accessibility and Full Disk Access, open macOS permission settings and exclude specific paths from cleanup.
+    </td>
+  </tr>
+</table>
+
+### Leaf updates and diagnostics
+
+Check for new releases under **Settings → About Leaf** or enable daily checks. Sparkle asks before installing. You can also export a local report containing the system version, metrics and feature status.
+
+[![About Leaf with update and diagnostic controls](docs/screenshots/about.jpg)](docs/screenshots/about.jpg)
 
 ## Requirements
 
 - macOS 14 or later
-- Xcode Command Line Tools
+- Xcode Command Line Tools for building from source
 - Apple Silicon or Intel Mac that can run the packaged app
 
 ## Build and package
@@ -140,23 +248,19 @@ A successful package build does not mean every maintenance recipe is finished.
 - AI database and worktree maintenance stays read-only; file-session age filtering is review-based.
 - Configurable shortcuts and alerts are not implemented. Gatekeeper prompts stay until a Developer ID certificate and notarization profile are supplied to the packaging scripts.
 
-### Leaf 自身更新（Sparkle）
+## Publishing Leaf updates
 
-打包后的 Leaf 默认每天检查一次更新，安装前询问。可在「设置 → 关于 Leaf」手动检查或关闭自动检查。旧版需手动安装一次包含 Sparkle 的版本。更新源为
-`https://github.com/Hisn00w/Leaf/releases/latest/download/appcast.xml`，每个稳定版都要同时发布清单和对应的通用 ZIP。
+Sparkle reads the [latest appcast](https://github.com/Hisn00w/Leaf/releases/latest/download/appcast.xml). Each stable release must include the universal ZIP and its matching appcast.
 
-发布者首次配置：在持有签名密钥的 Mac 上运行 `swift build`，用
-`.build/artifacts/sparkle/Sparkle/bin/generate_keys --account com.leaf.mac -p`
-核对公钥与 `scripts/package-app.sh` 中的 SUPublicEDKey 一致。使用同一工具的
-`--account com.leaf.mac -x <仓库外的安全文件路径>` 导出私钥，妥善保管备份，将文件内容存入 GitHub Actions 仓库密钥 `SPARKLE_PRIVATE_KEY`。不要提交私钥。更换公钥会导致旧客户端无法验证新包。
+The [release workflow](.github/workflows/release.yml) runs when maintainers push a new stable tag such as `v0.1.2`. The first Sparkle release, `v0.1.1`, was signed locally. Build numbers follow `major × 1000000 + minor × 1000 + patch`, with up to three digits each for minor and patch.
 
-推送递增的稳定标签（如 `v0.1.1`）触发发布工作流。构建号为 major × 1000000 + minor × 1000 + patch，后两段各最多三位。工作流默认使用临时应用签名，未公证。Sparkle 签名仅验证更新包，不能替代 Developer ID 和 Apple 公证。若要沿用正式签名，发布前需在 runner 导入对应证书、设置 LEAF_CODESIGN_IDENTITY 并接入公证流程。
+Keep the private key backed up securely. To configure a new release environment, run `swift build` on the signing Mac. Check that `.build/artifacts/sparkle/Sparkle/bin/generate_keys --account com.leaf.mac -p` matches `SUPublicEDKey` in the packaging script. Export with the same tool using `--account com.leaf.mac -x <secure-path-outside-repository>` and store the contents in the Actions secret `SPARKLE_PRIVATE_KEY`. Never commit the private key. Existing clients rely on the matching public key.
 
-本地验证（不上传）：
+To verify locally without uploading, run these commands.
 
 ```sh
-LEAF_UNIVERSAL=1 LEAF_VERSION=0.1.1 LEAF_BUILD=1001 ./scripts/package-app.sh
+LEAF_UNIVERSAL=1 LEAF_VERSION=0.1.2 LEAF_BUILD=1002 ./scripts/package-app.sh
 ./scripts/sparkle-release.sh
 ```
 
-脚本会在 dist/updates 生成版本化 ZIP 和 appcast.xml，并用应用内公钥核验 ZIP 签名。
+The script writes the ZIP and appcast to `dist/updates` and verifies the archive against the embedded public key. Developer ID signing and Apple notarization are separate steps described above.
