@@ -86,4 +86,18 @@ final class AIToolScanningTests: XCTestCase {
         XCTAssertEqual(AIToolCatalog.toolName(forCacheDirectory: "ai.opencode.desktop.ShipIt"), "OpenCode")
         XCTAssertNil(AIToolCatalog.toolName(forCacheDirectory: "january-backup"))
     }
+
+    func testRenamedCursorStorageIsPresentedAsGrokBuild() async throws {
+        let session = try folder(".cursor/projects")
+        let cache = try folder("Library/Application Support/Cursor/Cache")
+        let records = try await AIDataScanner.scan(age: .keepAll, home: home, activeToolNames: ["Grok Build"])
+
+        XCTAssertEqual(records.first { $0.url == session }?.tool, "Grok Build")
+        XCTAssertEqual(records.first { $0.url == cache }?.tool, "Grok Build")
+        XCTAssertTrue(records.first { $0.url == session }?.isHighRisk == true)
+        XCTAssertFalse(records.first { $0.url == cache }?.isHighRisk ?? true)
+        XCTAssertEqual(AIToolActivity.activeTools(processName: "Cursor", executablePath: "/Applications/Grok Build.app/Contents/MacOS/Cursor"), ["Grok Build"])
+        XCTAssertEqual(AIToolActivity.activeTools(processName: "Grok Bot", executablePath: "/Applications/Grok Bot.app/Contents/MacOS/Grok Bot"), ["Grok"])
+        XCTAssertEqual(AIDataScanner.toolName(forCacheDirectory: "com.todesktop.230313mzl4w4u92"), "Grok Build")
+    }
 }

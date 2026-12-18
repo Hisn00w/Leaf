@@ -22,7 +22,7 @@ struct CleanupRecipeOwner: Hashable, Sendable {
     static let cargo = Self(id: "cargo", displayName: "Cargo", bundleIDs: [], processNames: ["cargo", "rustc", "rust-analyzer"])
     static let gradle = Self(id: "gradle", displayName: "Gradle", bundleIDs: ["com.google.android.studio"], processNames: ["gradle", "gradle-daemon", "java"])
     static let vscode = Self(id: "vscode", displayName: "Visual Studio Code", bundleIDs: ["com.microsoft.VSCode", "com.microsoft.VSCodeInsiders"], processNames: ["Code", "Code Helper", "code"])
-    static let cursor = Self(id: "cursor", displayName: "Cursor", bundleIDs: ["com.todesktop.230313mzl4w4u92"], processNames: ["Cursor", "Cursor Helper", "cursor"])
+    static let cursor = Self(id: "cursor", displayName: "Grok Build", bundleIDs: ["com.todesktop.230313mzl4w4u92"], processNames: ["Cursor", "Cursor Helper", "cursor"])
     static let chrome = Self(id: "chrome", displayName: "Google Chrome", bundleIDs: ["com.google.Chrome", "com.google.Chrome.beta", "com.google.Chrome.dev", "com.google.Chrome.canary", "com.google.Chrome.forTesting"], processNames: ["Google Chrome", "Google Chrome Beta", "Google Chrome Dev", "Google Chrome Canary", "Google Chrome for Testing", "chrome-headless-shell", "headless_shell"])
     static let chromium = Self(id: "chromium", displayName: "Chromium", bundleIDs: ["org.chromium.Chromium"], processNames: ["Chromium"])
 }

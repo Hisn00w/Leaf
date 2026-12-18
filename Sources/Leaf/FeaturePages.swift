@@ -28,7 +28,8 @@ private struct AIToolIcon: View {
         let names: [String]
         switch tool {
         case "Claude Code": names = ["Claude Code", "Claude"]
-        case "Grok": names = ["Grok Bot", "Grok", "Grok Build"]
+        case "Grok Build": names = ["Grok Build", "Cursor"]
+        case "Grok": names = ["Grok Bot", "Grok"]
         case "Qoder": names = ["Qoder IDE", "Qoder", "QoderCN"]
         case "Antigravity": names = ["Antigravity", "Antigravity IDE"]
         case "Gemini CLI": names = ["Gemini"]
@@ -50,6 +51,7 @@ private struct AIToolIcon: View {
         var identifiers = AIToolCatalog.additionalTools.first { $0.name == tool }?.cacheIdentifiers ?? []
         if tool == "Codex" { identifiers = ["com.openai.codex"] }
         if tool == "Claude Code" { identifiers = ["com.anthropic.claudefordesktop"] }
+        if tool == "Grok Build" { identifiers = ["com.todesktop.230313mzl4w4u92"] }
         for id in identifiers where id.contains(".") {
             if let url = workspace.urlForApplication(withBundleIdentifier: id) {
                 let image = workspace.icon(forFile: url.path)
@@ -137,7 +139,19 @@ struct AIPage: View {
                                         Text(record.category).font(.system(size: 9, weight: .medium)).foregroundStyle(ForestPalette.forest)
                                     }
                                     Text(record.url.path).font(.system(size: 9, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
-                                    Text(record.risk).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+                                    HStack(spacing: 5) {
+                                        if record.isHighRisk {
+                                            Text(tr("高风险"))
+                                                .font(.system(size: 8, weight: .semibold))
+                                                .foregroundStyle(Color.red)
+                                                .padding(.horizontal, 5)
+                                                .padding(.vertical, 2)
+                                                .background(Color.red.opacity(0.13), in: Capsule())
+                                        }
+                                        Text(aiRiskDetail(record))
+                                            .font(.system(size: 9))
+                                            .foregroundStyle(ForestPalette.secondaryInk)
+                                    }
                                     if let snapshot = record.sessionSnapshot {
                                         Text(snapshot.modified, style: .date).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
                                     }
@@ -298,6 +312,11 @@ struct AIPage: View {
         .background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 14))
         .overlay(RoundedRectangle(cornerRadius: 14).stroke(ForestPalette.border, lineWidth: 1))
     }
+}
+
+private func aiRiskDetail(_ record: AIDataRecord) -> String {
+    guard record.isHighRisk, let separator = record.risk.firstIndex(of: "·") else { return record.risk }
+    return record.risk[record.risk.index(after: separator)...].trimmingCharacters(in: .whitespacesAndNewlines)
 }
 
 struct StatusPage: View {

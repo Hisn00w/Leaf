@@ -140,6 +140,7 @@ struct AIDataRecord: Identifiable, Hashable {
     let itemCount: Int
     let risk: String
     let canMoveToTrash: Bool
+    var isHighRisk: Bool = false
     var sessionSnapshot: AISessionSnapshot? = nil
     var isInUse: Bool = false
 

@@ -14,13 +14,19 @@ jobs:
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]] || exit 1
           build=$((BASH_REMATCH[1]*1000000 + BASH_REMATCH[2]*1000 + BASH_REMATCH[3]))
-          LEAF_UNIVERSAL=1 LEAF_VERSION="${GITHUB_REF_NAME#v}" LEAF_BUILD="$build" ./scripts/package-app.sh
+          LEAF_SKIP_APP_ZIP=1 LEAF_UNIVERSAL=1 LEAF_VERSION="${GITHUB_REF_NAME#v}" LEAF_BUILD="$build" ./scripts/package-app.sh
       - name: Sign and verify Sparkle archive
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}
         run: |
           test -n "$SPARKLE_PRIVATE_KEY" || exit 1
           ./scripts/sparkle-release.sh
+      - name: Package DMG and terminal installer
+        run: |
+          LEAF_DMG_NO_LAYOUT=1 ./scripts/package-dmg.sh --no-build
+          mkdir -p dist/updates
+          cp "dist/Leaf-${GITHUB_REF_NAME#v}.dmg" dist/updates/Leaf.dmg
+          cp scripts/install-release.sh dist/updates/install-leaf.sh
       - name: Publish update
         env:
           GH_TOKEN: ${{ github.token }}
@@ -30,4 +36,5 @@ jobs:
           if [[ -s "$notes" ]]; then
             args=(--notes-file "$notes")
           fi
-          gh release create "$GITHUB_REF_NAME" --verify-tag "${args[@]}" dist/updates/Leaf-*.zip dist/updates/appcast.xml
+          gh release create "$GITHUB_REF_NAME" --verify-tag "${args[@]}" \
+            dist/updates/Leaf-*.zip dist/updates/appcast.xml dist/updates/Leaf.dmg dist/updates/install-leaf.sh

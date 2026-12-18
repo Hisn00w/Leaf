@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip">
-    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.3%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf ZIP をダウンロード">
+  <a href="https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg">
+    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.4%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf DMG をダウンロード">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="最新リリース">
@@ -36,11 +36,23 @@ Leaf は、キャッシュの整理、インストール済みソフトウェア
 
 ## ダウンロード
 
-- **直接ダウンロード**：[Leaf-0.1.3.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip)（macOS 14+）
+- **直接ダウンロード**：[Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg)（macOS 14+）
 - **すべてのリリース**：[GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **現在のバージョン**：v0.1.3（build 1003）。
+- **現在のバージョン**：v0.1.4（build 1004）。
+
+DMG を開き、Leaf.app を Applications フォルダにドラッグしてください。
 
 既存の Leaf は **設定 → Leaf について → アップデートを確認** から更新できます。
+
+### ターミナルからインストール
+
+初回インストールでは次のコマンドを実行します。
+
+```sh
+curl -fsSL https://github.com/Hisn00w/Leaf/releases/latest/download/install-leaf.sh | bash
+```
+
+Leaf がインストール済み、または起動中の場合、スクリプトは停止します。既存のインストールはアプリ内から更新できます。
 
 ## 機能
 

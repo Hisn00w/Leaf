@@ -110,22 +110,32 @@ enum AIToolActivity {
             let processName = String(cString: name)
             let executablePath = String(cString: path)
             result.formUnion(AIToolCatalog.activeTools(processName: processName, executablePath: executablePath))
-            let identity = (processName + " " + executablePath).lowercased()
-            for (needle, tool) in [
-                ("claude", "Claude Code"),
-                ("codex", "Codex"),
-                ("cursor", "Cursor"),
-                ("qoder", "Qoder"),
-                ("trae", "Trae"),
-                ("antigravity", "Antigravity"),
-                ("grok", "Grok"),
-                ("com.anysphere.sand", "Grok"),
-                ("ollama", "Ollama"),
-                ("copilot", "Copilot")
-            ] where identity.contains(needle) {
-                result.insert(tool)
-                if needle == "claude" { result.insert("Claude") }
-            }
+            result.formUnion(activeTools(processName: processName, executablePath: executablePath))
+        }
+        return result
+    }
+
+    static func activeTools(processName: String, executablePath: String) -> Set<String> {
+        let identity = (processName + " " + executablePath).lowercased()
+        var result = AIToolCatalog.activeTools(processName: processName.lowercased(), executablePath: executablePath.lowercased())
+        for (needle, tool) in [
+            ("claude", "Claude Code"),
+            ("codex", "Codex"),
+            ("qoder", "Qoder"),
+            ("trae", "Trae"),
+            ("antigravity", "Antigravity"),
+            ("ollama", "Ollama"),
+            ("copilot", "Copilot")
+        ] where identity.contains(needle) {
+            result.insert(tool)
+            if needle == "claude" { result.insert("Claude") }
+        }
+        if identity.contains("cursor") || identity.contains("grok build") {
+            result.insert("Grok Build")
+        }
+        if identity.contains("com.anysphere.sand") || identity.contains("grok bot")
+            || (processName.lowercased() == "grok" && !identity.contains("grok build")) {
+            result.insert("Grok")
         }
         return result
     }

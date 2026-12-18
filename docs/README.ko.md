@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip">
-    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.3%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf ZIP 다운로드">
+  <a href="https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg">
+    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.4%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf DMG 다운로드">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="최신 릴리스">
@@ -36,11 +36,23 @@ Leaf는 캐시를 정리하고, 설치된 소프트웨어를 살펴보고, 유�
 
 ## 다운로드
 
-- **직접 다운로드**: [Leaf-0.1.3.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip) (macOS 14+)
+- **직접 다운로드**: [Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg) (macOS 14+)
 - **전체 릴리스**: [GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **현재 버전**: v0.1.3 (빌드 1003).
+- **현재 버전**: v0.1.4 (빌드 1004).
+
+DMG를 열고 Leaf.app을 Applications 폴더로 드래그하세요.
 
 기존 설치는 **설정 → Leaf 정보 → 업데이트 확인**에서 업데이트할 수 있습니다.
+
+### 터미널에서 설치
+
+처음 설치할 때 다음 명령을 실행하세요.
+
+```sh
+curl -fsSL https://github.com/Hisn00w/Leaf/releases/latest/download/install-leaf.sh | bash
+```
+
+Leaf가 이미 설치되어 있거나 실행 중이면 설치 스크립트가 중단됩니다. 기존 설치는 앱에서 업데이트할 수 있습니다.
 
 ## 기능
 

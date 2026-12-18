@@ -139,5 +139,10 @@ if [[ "$signing_identity" == "-" ]]; then
     printf 'Signed ad-hoc: Gatekeeper warns on other Macs until the build is\n'
     printf 'signed with a Developer ID and notarized. See README "Signing".\n'
 fi
-/usr/bin/ditto -c -k --keepParent "$app_path" "$zip_path"
-printf 'App: %s\nZIP: %s\n' "$app_path" "$zip_path"
+if [[ "${LEAF_SKIP_APP_ZIP:-0}" == 1 ]]; then
+    rm -f "$zip_path"
+    printf 'App: %s\n' "$app_path"
+else
+    /usr/bin/ditto -c -k --keepParent "$app_path" "$zip_path"
+    printf 'App: %s\nZIP: %s\n' "$app_path" "$zip_path"
+fi

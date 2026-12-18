@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip">
-    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.3%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf ZIP herunterladen">
+  <a href="https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg">
+    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.4%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf DMG herunterladen">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="Aktuelle Version">
@@ -36,11 +36,23 @@ Leaf ist ein natives macOS-Dienstprogramm zum Bereinigen von Caches, Prüfen ins
 
 ## Download
 
-- **Direktdownload**: [Leaf-0.1.3.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip) (macOS 14+)
+- **Direktdownload**: [Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg) (macOS 14+)
 - **Alle Releases**: [GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **Aktuelle Version**: v0.1.3 (Build 1003).
+- **Aktuelle Version**: v0.1.4 (Build 1004).
+
+Öffne das DMG und ziehe Leaf.app in den Ordner Programme.
 
 Installierte Versionen können unter **Einstellungen → Über Leaf → Nach Updates suchen** aktualisiert werden.
+
+### Installation über das Terminal
+
+Für eine Erstinstallation diesen Befehl ausführen:
+
+```sh
+curl -fsSL https://github.com/Hisn00w/Leaf/releases/latest/download/install-leaf.sh | bash
+```
+
+Das Installationsskript stoppt, wenn Leaf bereits installiert ist oder läuft. Vorhandene Installationen lassen sich in der App aktualisieren.
 
 ## Funktionen
 

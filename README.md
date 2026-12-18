@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip">
-    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.3%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Download Leaf ZIP">
+  <a href="https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg">
+    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.4%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Download Leaf DMG">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="Latest Release">
@@ -36,11 +36,21 @@ Leaf is a native macOS utility for cleaning caches, reviewing installed software
 
 ## Download
 
-- **Direct download**: [Leaf-0.1.3.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip) (macOS 14+)
+- **Direct download**: [Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg) (macOS 14+)
 - **All releases**: [GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **Current release**: v0.1.3 (build 1003).
+- **Current release**: v0.1.4 (build 1004).
 
-Unzip the download and move **Leaf.app** to **Applications**. This build is ad-hoc signed and has not been notarized by Apple. Users of v0.1.2 can update in **Settings → About Leaf → Check for Leaf updates**. If you use v0.1.0, install an update manually once; future updates are available in the app.
+Open the DMG and drag **Leaf.app** into **Applications**. This build is ad-hoc signed and has not been notarized by Apple. Users of v0.1.1 or later can update in **Settings → About Leaf → Check for Leaf updates**.
+
+### Install from Terminal
+
+Run this command for a first-time install:
+
+```sh
+curl -fsSL https://github.com/Hisn00w/Leaf/releases/latest/download/install-leaf.sh | bash
+```
+
+The installer stops if Leaf is already installed or running. Existing installations can update in the app.
 
 ## Features
 
@@ -253,14 +263,14 @@ A successful package build does not mean every maintenance recipe is finished.
 
 Sparkle reads the [latest appcast](https://github.com/Hisn00w/Leaf/releases/latest/download/appcast.xml). Each stable release must include the universal ZIP and its matching appcast.
 
-The [release workflow](.github/workflows/release.yml) runs when maintainers push a new stable tag such as `v0.1.3`. The first Sparkle release, `v0.1.1`, was signed locally. Build numbers follow `major × 1000000 + minor × 1000 + patch`, with up to three digits each for minor and patch.
+The [release workflow](.github/workflows/release.yml) runs when maintainers push a new stable tag such as `v0.1.4`. The first Sparkle release, `v0.1.1`, was signed locally. Build numbers follow `major × 1000000 + minor × 1000 + patch`, with up to three digits each for minor and patch.
 
 Keep the private key backed up securely. To configure a new release environment, run `swift build` on the signing Mac. Check that `.build/artifacts/sparkle/Sparkle/bin/generate_keys --account com.leaf.mac -p` matches `SUPublicEDKey` in the packaging script. Export with the same tool using `--account com.leaf.mac -x <secure-path-outside-repository>` and store the contents in the Actions secret `SPARKLE_PRIVATE_KEY`. Never commit the private key. Existing clients rely on the matching public key.
 
 To verify locally without uploading, run these commands.
 
 ```sh
-LEAF_UNIVERSAL=1 LEAF_VERSION=0.1.3 LEAF_BUILD=1003 ./scripts/package-app.sh
+LEAF_UNIVERSAL=1 LEAF_VERSION=0.1.4 LEAF_BUILD=1004 ./scripts/package-app.sh
 ./scripts/sparkle-release.sh
 ```
 

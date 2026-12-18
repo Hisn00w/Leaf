@@ -1260,7 +1260,7 @@ enum AIDataScanner {
             (home.appendingPathComponent(".codex/worktrees", isDirectory: true), "Codex", worktree, riskWorktree, false),
             (home.appendingPathComponent(".codex/visualizations", isDirectory: true), "Codex", visualization, riskVisualization, false),
             (home.appendingPathComponent(".claude/projects", isDirectory: true), "Claude Code", session, riskClaude, false),
-            (home.appendingPathComponent(".cursor/projects", isDirectory: true), "Cursor", session, riskSession, false),
+            (home.appendingPathComponent(".cursor/projects", isDirectory: true), "Grok Build", session, riskSession, false),
             (home.appendingPathComponent(".qoder-cn/app", isDirectory: true), "Qoder", session, riskSession, false),
             (home.appendingPathComponent(".trae-cn", isDirectory: true), "Trae", session, riskSession, false),
             (home.appendingPathComponent(".gemini/antigravity-ide/brain", isDirectory: true), "Antigravity", session, riskSession, false),
@@ -1273,7 +1273,7 @@ enum AIDataScanner {
         // each tool's own support folder. Project, conversation, and database
         // locations remain visible for accounting but are never removable here.
         let cacheLocations: [(tool: String, base: String, paths: [String])] = [
-            ("Cursor", "Library/Application Support/Cursor", [
+            ("Grok Build", "Library/Application Support/Cursor", [
                 "Cache", "Code Cache", "GPUCache", "DawnGraphiteCache", "DawnWebGPUCache",
                 "CachedData", "CachedProfilesData", "Shared Dictionary/cache",
                 "Service Worker/ScriptCache"
@@ -1345,7 +1345,10 @@ enum AIDataScanner {
                   seenDirectories.insert("\(device):\(inode)").inserted else { continue }
             let measurements = folderMeasurements(at: url)
             let active = activeTools.contains(tool)
-            results.append(AIDataRecord(url: url, tool: tool, category: category, size: measurements.size, itemCount: measurements.count, risk: removable && active ? cacheReason : risk, canMoveToTrash: removable, isInUse: active && !removable))
+            let highRisk = [riskSession, riskWorktree, riskClaude].contains(risk)
+            results.append(AIDataRecord(url: url, tool: tool, category: category, size: measurements.size,
+                                        itemCount: measurements.count, risk: removable && active ? cacheReason : risk,
+                                        canMoveToTrash: removable, isHighRisk: highRisk, isInUse: active && !removable))
         }
         let oldSessions = try AISessionCatalog.claudeSessions(home: home, age: age)
         for (url, snapshot) in oldSessions {
@@ -1353,21 +1356,21 @@ enum AIDataScanner {
             results.append(AIDataRecord(url: url, tool: "Claude Code", category: session, size: snapshot.size,
                                         itemCount: snapshot.files.filter { $0.bytes > 0 }.count,
                                         risk: active ? activeReason : sessionReason, canMoveToTrash: !active,
-                                        sessionSnapshot: snapshot, isInUse: active))
+                                        isHighRisk: true, sessionSnapshot: snapshot, isInUse: active))
         }
         return results.sorted { $0.size > $1.size }
     }
 
-    private static func toolName(forCacheDirectory name: String) -> String? {
+    static func toolName(forCacheDirectory name: String) -> String? {
         if let tool = AIToolCatalog.toolName(forCacheDirectory: name) { return tool }
         let lower = name.lowercased()
         if lower.contains("codex") { return "Codex" }
         if lower.contains("claude") || lower.contains("anthropic") { return "Claude Code" }
-        if lower.contains("cursor") || lower.contains("com.todesktop.230313mzl4w4u92") { return "Cursor" }
+        if lower.contains("cursor") || lower.contains("com.todesktop.230313mzl4w4u92") || lower.contains("grok build") { return "Grok Build" }
         if lower.contains("qoder") { return "Qoder" }
         if lower.contains("trae") { return "Trae" }
         if lower.contains("antigravity") { return "Antigravity" }
-        if lower.contains("grok") || lower.contains("com.anysphere.sand") { return "Grok" }
+        if lower == "grok" || lower.contains("grok bot") || lower.contains("com.anysphere.sand") { return "Grok" }
         if lower.contains("ollama") { return "Ollama" }
         if lower.contains("copilot") { return "Copilot" }
         return nil
