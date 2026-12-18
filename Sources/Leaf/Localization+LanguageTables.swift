@@ -114,6 +114,8 @@ extension L10n {
     /// Direct phrase translations keyed by the Simplified Chinese source, for
     /// strings that have no typed `Plain` case (falls back to English).
     static let germanPhrases: [String: String] = [
+        "可整理 %d 项，跳过 %d 项只读数据。": "Zur Bereinigung: %d. Schreibgeschützt und übersprungen: %d.",
+        "可勾选，清理时跳过占用中或状态不明的缓存。": "Auswählbar. Die Bereinigung überspringt belegte Caches und solche mit unbekanntem Status.",
         "发现新版本": "Update verfügbar",
         "暂无可用更新": "Keine Updates verfügbar",
         "检查更新失败": "Updateprüfung fehlgeschlagen",
@@ -237,6 +239,8 @@ extension L10n {
     /// Direct phrase translations keyed by the Simplified Chinese source, for
     /// strings that have no typed `Plain` case (falls back to English).
     static let frenchPhrases: [String: String] = [
+        "可整理 %d 项，跳过 %d 项只读数据。": "Éléments à nettoyer : %d. Éléments en lecture seule ignorés : %d.",
+        "可勾选，清理时跳过占用中或状态不明的缓存。": "Sélection possible. Les caches utilisés ou dont l’état est inconnu seront ignorés.",
         "发现新版本": "Mise à jour disponible",
         "暂无可用更新": "Aucune mise à jour disponible",
         "检查更新失败": "Échec de la vérification",
@@ -360,6 +364,8 @@ extension L10n {
     /// Direct phrase translations keyed by the Simplified Chinese source, for
     /// strings that have no typed `Plain` case (falls back to English).
     static let japanesePhrases: [String: String] = [
+        "可整理 %d 项，跳过 %d 项只读数据。": "整理対象 %d 件、読み取り専用の %d 件はスキップします。",
+        "可勾选，清理时跳过占用中或状态不明的缓存。": "選択できます。使用中または状態不明のキャッシュはスキップします。",
         "发现新版本": "新しいバージョンがあります",
         "暂无可用更新": "更新はありません",
         "检查更新失败": "更新の確認に失敗しました",
@@ -483,6 +489,8 @@ extension L10n {
     /// Direct phrase translations keyed by the Simplified Chinese source, for
     /// strings that have no typed `Plain` case (falls back to English).
     static let koreanPhrases: [String: String] = [
+        "可整理 %d 项，跳过 %d 项只读数据。": "정리 대상 %d개, 읽기 전용 항목 %d개는 건너뜁니다.",
+        "可勾选，清理时跳过占用中或状态不明的缓存。": "선택할 수 있습니다. 사용 중이거나 상태를 알 수 없는 캐시는 건너뜁니다.",
         "发现新版本": "새 버전 발견",
         "暂无可用更新": "사용 가능한 업데이트 없음",
         "检查更新失败": "업데이트 확인 실패",

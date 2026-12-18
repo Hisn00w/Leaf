@@ -251,9 +251,7 @@ struct ProtectionIndicatorDisplaySection: View {
             VStack(alignment: .leading, spacing: 6) {
                 ForEach(hider.detectedClients) { client in
                     HStack(spacing: 8) {
-                        Image(systemName: client.isLiveActivityHidden ? "eye.slash.fill" : "eye.fill")
-                            .font(.system(size: 11))
-                            .foregroundStyle(client.isLiveActivityHidden ? ForestPalette.forest : ForestPalette.ember)
+                        DetectedClientIcon(identifier: client.id)
                         Text(client.displayName)
                             .font(.system(size: 12, weight: .medium))
                             .foregroundStyle(ForestPalette.ink)
@@ -364,5 +362,34 @@ struct ProtectionIndicatorDisplaySection: View {
         _ = AXIsProcessTrustedWithOptions(options)
         openPrivacySettings("Privacy_Accessibility")
         hider.refreshStatus()
+    }
+}
+
+private struct DetectedClientIcon: View {
+    let identifier: String
+    @State private var icon: NSImage?
+
+    var body: some View {
+        Group {
+            if let icon {
+                Image(nsImage: icon).resizable().interpolation(.high).scaledToFit()
+            } else {
+                Image(systemName: "app.dashed").foregroundStyle(ForestPalette.secondaryInk)
+            }
+        }
+        .frame(width: 20, height: 20)
+        .accessibilityHidden(true)
+        .task(id: identifier) {
+            let workspace = NSWorkspace.shared
+            if identifier.hasPrefix("/") {
+                icon = workspace.icon(forFile: identifier)
+            } else if let app = NSRunningApplication.runningApplications(withBundleIdentifier: identifier).first,
+                      let image = app.icon {
+                icon = image
+            } else {
+                icon = workspace.urlForApplication(withBundleIdentifier: identifier)
+                    .map { workspace.icon(forFile: $0.path) }
+            }
+        }
     }
 }

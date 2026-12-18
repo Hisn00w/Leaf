@@ -364,12 +364,7 @@ struct WeChatCleanupView: View {
 
     private var header: some View {
         HStack(spacing: 10) {
-            Image(systemName: "paperclip")
-                .font(.system(size: 17, weight: .medium))
-                .foregroundStyle(ForestPalette.moss)
-                .frame(width: 40, height: 40)
-                .background(ForestPalette.moss.opacity(0.12), in: RoundedRectangle(cornerRadius: 12))
-                .accessibilityHidden(true)
+            WeChatAppIcon(size: 40)
             VStack(alignment: .leading, spacing: 4) {
                 Text(tr("微信专清")).font(.system(size: 18, weight: .semibold))
                 Text(tr("只整理微信已下载到本机的附件。"))
@@ -591,8 +586,7 @@ struct WeChatCleanupView: View {
 
     private var emptyState: some View {
         VStack(spacing: 12) {
-            Image(systemName: "paperclip").font(.system(size: 28, weight: .light)).foregroundStyle(ForestPalette.moss)
-                .accessibilityHidden(true)
+            WeChatAppIcon(size: 64)
             Text(tr("仅整理已下载附件")).font(.system(size: 14, weight: .semibold))
             Text(tr("扫描本机微信文件目录，列出已下载的附件和缓存。不会读取聊天文字、数据库或云端文件。"))
                 .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).multilineTextAlignment(.center).frame(maxWidth: 520)
@@ -666,5 +660,33 @@ struct WeChatCleanupView: View {
         case .archive: ForestPalette.straw
         case .other: ForestPalette.secondaryInk
         }
+    }
+}
+
+private struct WeChatAppIcon: View {
+    let size: CGFloat
+
+    private static let icon: NSImage? = {
+        let workspace = NSWorkspace.shared
+        for id in ["com.tencent.xinWeChat", "com.tencent.WeChat"] {
+            if let url = workspace.urlForApplication(withBundleIdentifier: id) {
+                return workspace.icon(forFile: url.path)
+            }
+        }
+        return nil
+    }()
+
+    var body: some View {
+        Group {
+            if let icon = Self.icon {
+                Image(nsImage: icon).resizable().interpolation(.high).scaledToFit()
+            } else {
+                Image(systemName: "paperclip")
+                    .font(.system(size: size * 0.44, weight: .medium))
+                    .foregroundStyle(ForestPalette.moss)
+            }
+        }
+        .frame(width: size, height: size)
+        .accessibilityHidden(true)
     }
 }

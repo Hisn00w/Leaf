@@ -71,6 +71,9 @@ struct PowerFlowDiagram: View {
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .foregroundStyle(ForestPalette.ink)
+                        .padding(.horizontal, 5)
+                        .padding(.vertical, 2)
+                        .background(ForestPalette.menuCard, in: Capsule())
                         .position(label.point)
                 }
             }
@@ -128,72 +131,45 @@ private struct FlowRibbon: Shape {
         let startX = start.maxX
         let endX = end.minX
         let control = (startX + endX) / 2
-        path.move(to: CGPoint(x: startX, y: start.minY))
+        path.move(to: CGPoint(x: startX, y: start.midY))
         path.addCurve(
-            to: CGPoint(x: endX, y: end.minY),
-            control1: CGPoint(x: control, y: start.minY),
-            control2: CGPoint(x: control, y: end.minY)
+            to: CGPoint(x: endX, y: end.midY),
+            control1: CGPoint(x: control, y: start.midY),
+            control2: CGPoint(x: control, y: end.midY)
         )
-        path.addLine(to: CGPoint(x: endX, y: end.maxY))
-        path.addCurve(
-            to: CGPoint(x: startX, y: start.maxY),
-            control1: CGPoint(x: control, y: end.maxY),
-            control2: CGPoint(x: control, y: start.maxY)
-        )
-        path.closeSubpath()
         return path
     }
 }
 
-/// A ribbon with a soft sheen drifting from source to destination. The drift
-/// rate follows the wattage on the band, so a heavier load visibly moves
-/// faster while light loads stay calm.
 private struct FlowRibbonView: View {
     let spec: FlowRibbonSpec
     let size: CGSize
     let reduceMotion: Bool
 
     var body: some View {
-        let shape = FlowRibbon(start: spec.start, end: spec.end)
+        let track = FlowRibbon(start: spec.start, end: spec.end)
+        let width = min(12, max(2, spec.start.height * 0.2))
+        let gradient = LinearGradient(
+            colors: [spec.leading, spec.trailing],
+            startPoint: UnitPoint(x: spec.start.maxX / max(size.width, 1), y: 0.5),
+            endPoint: UnitPoint(x: spec.end.minX / max(size.width, 1), y: 0.5)
+        )
         ZStack {
-            shape.fill(LinearGradient(
-                colors: [spec.leading.opacity(0.92), spec.trailing.opacity(0.46)],
-                startPoint: .leading,
-                endPoint: .trailing
-            ))
+            track.stroke(gradient, lineWidth: width + 4).opacity(0.13)
+            track.stroke(gradient, lineWidth: width).opacity(0.75)
             if !reduceMotion && spec.watts > 0.05 {
-                TimelineView(.animation(minimumInterval: 1.0 / 30.0)) { context in
-                    let phase = (context.date.timeIntervalSinceReferenceDate * FlowMotion.loopsPerSecond(forWatts: spec.watts))
-                        .truncatingRemainder(dividingBy: 1)
-                    shape.fill(FlowMotion.sheen(phase: phase))
+                TimelineView(.animation(minimumInterval: 1.0 / 24)) { context in
+                    // A fixed travel speed keeps pulses continuous across power samples.
+                    let phase = context.date.timeIntervalSinceReferenceDate
+                        .truncatingRemainder(dividingBy: 2) * 24
+                    track.stroke(.white.opacity(0.83), style: StrokeStyle(
+                        lineWidth: min(width, 2.5), lineCap: .round,
+                        dash: [7, 41], dashPhase: -phase
+                    ))
                 }
             }
         }
         .frame(width: size.width, height: size.height)
-    }
-}
-
-private enum FlowMotion {
-    /// Sheen passes per second. A 45 W stream tops out near one pass every
-    /// three seconds; lighter loads drift more slowly.
-    static func loopsPerSecond(forWatts watts: Double) -> Double {
-        0.10 + min(max(watts, 0), 45) / 45 * 0.22
-    }
-
-    /// A transparent-edged highlight band sliding across the ribbon's unit
-    /// space, so the loop restarts invisibly.
-    static func sheen(phase: Double) -> LinearGradient {
-        let leading = -1 + 2 * phase
-        return LinearGradient(
-            stops: [
-                .init(color: .clear, location: 0),
-                .init(color: Color.white.opacity(0.30), location: 0.45),
-                .init(color: Color.white.opacity(0.30), location: 0.55),
-                .init(color: .clear, location: 1)
-            ],
-            startPoint: UnitPoint(x: leading, y: 0.5),
-            endPoint: UnitPoint(x: leading + 1, y: 0.5)
-        )
     }
 }
 
@@ -355,7 +331,7 @@ struct PowerFlowLayout {
         // the two readouts would not collide; otherwise keep the more useful one.
         // With a single stream the source node's caption already carries the
         // same wattage, so repeating it on the ribbon is noise.
-        let labelsFit = abs(systemLabelY - batteryLabelY) >= 15
+        let labelsFit = abs(systemLabelY - batteryLabelY) >= 19
         if showsBattery && (labelsFit || amounts.intoBattery >= amounts.system) {
             labels.append(FlowLabelSpec(
                 id: "battery-label",

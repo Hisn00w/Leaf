@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip">
-    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.2%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf ZIP をダウンロード">
+  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip">
+    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.3%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf ZIP をダウンロード">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="最新リリース">
@@ -36,8 +36,11 @@ Leaf は、キャッシュの整理、インストール済みソフトウェア
 
 ## ダウンロード
 
-- **直接ダウンロード**：[Leaf-0.1.2.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip)（macOS 14+）
+- **直接ダウンロード**：[Leaf-0.1.3.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip)（macOS 14+）
 - **すべてのリリース**：[GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
+- **現在のバージョン**：v0.1.3（build 1003）。
+
+既存の Leaf は **設定 → Leaf について → アップデートを確認** から更新できます。
 
 ## 機能
 

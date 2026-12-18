@@ -641,8 +641,16 @@ final class LeafModel: ObservableObject {
         isScanning = false
     }
 
+    var selectedAIRecords: [AIDataRecord] {
+        aiDataRecords.filter { selectedAIItems.contains($0.url) }
+    }
+
+    var aiTrashCandidates: [AIDataRecord] {
+        selectedAIRecords.filter { $0.canMoveToTrash }
+    }
+
     func toggleAIItem(_ record: AIDataRecord) {
-        guard record.canMoveToTrash, !isCleaningAI, !isScanning else { return }
+        guard !isCleaningAI, !isScanning else { return }
         if selectedAIItems.contains(record.url) {
             selectedAIItems.remove(record.url)
         } else {
@@ -650,9 +658,9 @@ final class LeafModel: ObservableObject {
         }
     }
 
-    func moveSelectedAIDataToTrash() {
+    func moveSelectedAIDataToTrash() async {
         guard !isCleaningAI, !isScanning else { return }
-        let selected = aiDataRecords.filter { $0.canMoveToTrash && selectedAIItems.contains($0.url) }
+        let selected = aiTrashCandidates
         guard !selected.isEmpty else { return }
         isCleaningAI = true
         var moved = 0
@@ -660,10 +668,14 @@ final class LeafModel: ObservableObject {
         var movedBytes: Int64 = 0
         for record in selected {
             do {
-                // Recheck at mutation time; the app may have started since scanning.
-                guard !(try AIToolActivity.activeTools()).contains(record.tool) else { throw AISessionError.activeTool }
                 if let snapshot = record.sessionSnapshot {
+                    guard !(try AIToolActivity.activeTools()).contains(record.tool) else { throw AISessionError.activeTool }
                     try AISessionCatalog.validate(session: record.url, reviewed: snapshot)
+                } else {
+                    let idle = await Task.detached(priority: .utility) {
+                        AIDataScanner.cacheIsIdle(record.url)
+                    }.value
+                    guard idle, !Task.isCancelled else { throw AISessionError.activeTool }
                 }
                 var resultingURL: NSURL?
                 try FileManager.default.trashItem(at: record.url, resultingItemURL: &resultingURL)
@@ -1241,6 +1253,7 @@ enum AIDataScanner {
         let applicationData = await tr("应用数据")
         let protectedReason = await tr("包含会话、设置或数据库，仅供查看。")
         let activeReason = await tr("工具正在运行，请退出后重新扫描。")
+        let cacheReason = await tr("可勾选，清理时跳过占用中或状态不明的缓存。")
         let sessionReason = await tr("旧会话默认不勾选；清理会同时移动关联文件，可从废纸篓恢复。")
         var roots: [(URL, String, String, String, Bool)] = [
             (home.appendingPathComponent(".codex/sessions", isDirectory: true), "Codex", session, riskSession, false),
@@ -1332,7 +1345,7 @@ enum AIDataScanner {
                   seenDirectories.insert("\(device):\(inode)").inserted else { continue }
             let measurements = folderMeasurements(at: url)
             let active = activeTools.contains(tool)
-            results.append(AIDataRecord(url: url, tool: tool, category: category, size: measurements.size, itemCount: measurements.count, risk: active ? activeReason : risk, canMoveToTrash: removable && !active, isInUse: active))
+            results.append(AIDataRecord(url: url, tool: tool, category: category, size: measurements.size, itemCount: measurements.count, risk: removable && active ? cacheReason : risk, canMoveToTrash: removable, isInUse: active && !removable))
         }
         let oldSessions = try AISessionCatalog.claudeSessions(home: home, age: age)
         for (url, snapshot) in oldSessions {
@@ -1396,6 +1409,10 @@ enum AIDataScanner {
                 appendCacheRoot(store.appendingPathComponent("CacheStorage", isDirectory: true), tool: tool, category: category, risk: risk, to: &roots)
             }
         }
+    }
+
+    static func cacheIsIdle(_ url: URL, probe: (URL) -> FileUsageProbe.Status = FileUsageProbe.treeStatus) -> Bool {
+        isSafeDirectory(url) && probe(url) == .idle && isSafeDirectory(url)
     }
 
     private static func isSafeDirectory(_ url: URL) -> Bool {

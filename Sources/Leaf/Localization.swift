@@ -392,6 +392,8 @@ enum AppLocalization {
     }
 
     private static let englishPhrases: [String: String] = [
+        "可整理 %d 项，跳过 %d 项只读数据。": "Eligible for cleanup: %d. Read-only items skipped: %d.",
+        "可勾选，清理时跳过占用中或状态不明的缓存。": "You can select this cache. Cleanup skips busy caches and those whose status is unknown.",
         "发现新版本": "Update available",
         "暂无可用更新": "No updates available",
         "检查更新失败": "Update check failed",
@@ -1064,6 +1066,8 @@ enum AppLocalization {
     ]
 
     private static let traditionalPhrases: [String: String] = [
+        "可整理 %d 项，跳过 %d 项只读数据。": "可整理 %d 項，略過 %d 項唯讀資料。",
+        "可勾选，清理时跳过占用中或状态不明的缓存。": "可勾選，清理時會略過使用中或狀態不明的快取。",
         "发现新版本": "發現新版本",
         "暂无可用更新": "暫無可用更新",
         "检查更新失败": "檢查更新失敗",

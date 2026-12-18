@@ -22,8 +22,8 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip">
-    <img src="https://img.shields.io/badge/下載-Leaf%20v0.1.2%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="下載 Leaf ZIP">
+  <a href="https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip">
+    <img src="https://img.shields.io/badge/下載-Leaf%20v0.1.3%20(.zip)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="下載 Leaf ZIP">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="最新版本">
@@ -36,10 +36,11 @@ Leaf 是一款原生 macOS 維護工具，用來清理快取、查看已安裝�
 
 ## 下載安裝
 
-- **直接下載安裝檔**：[Leaf-0.1.2.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.2/Leaf-0.1.2.zip)（macOS 14+）
+- **直接下載安裝檔**：[Leaf-0.1.3.zip](https://github.com/Hisn00w/Leaf/releases/download/v0.1.3/Leaf-0.1.3.zip)（macOS 14+）
 - **所有版本**：[GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
+- **目前版本**：v0.1.3（build 1003）。已安裝使用者可在「設定 → 關於 Leaf → 檢查 Leaf 更新」中升級。
 
-解壓縮 `Leaf-0.1.2.zip`，將 `Leaf.app` 拖入「應用程式（`Applications`）」即可。由於目前發布版為 ad-hoc 簽章，首次開啟若遇系統安全提示，可在終端機執行：
+解壓縮 `Leaf-0.1.3.zip`，將 `Leaf.app` 拖入「應用程式（`Applications`）」即可。由於目前發布版為 ad-hoc 簽章，首次開啟若遇系統安全提示，可在終端機執行：
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Leaf.app

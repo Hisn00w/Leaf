@@ -1,6 +1,66 @@
 import AppKit
 import SwiftUI
 
+private struct AIToolIcon: View {
+    let tool: String
+    @State private var icon: NSImage?
+    @MainActor private static let cache = NSCache<NSString, NSImage>()
+
+    var body: some View {
+        Group {
+            if let icon {
+                Image(nsImage: icon).resizable().interpolation(.high).scaledToFit()
+            } else {
+                Text(String(tool.prefix(2)).uppercased())
+                    .font(.system(size: 11, weight: .semibold, design: .rounded))
+                    .foregroundStyle(ForestPalette.forest)
+                    .frame(width: 26, height: 26)
+                    .background(ForestPalette.moss.opacity(0.14), in: RoundedRectangle(cornerRadius: 7))
+            }
+        }
+        .frame(width: 30, height: 30)
+        .accessibilityHidden(true)
+        .task(id: tool) { icon = Self.load(tool) }
+    }
+
+    @MainActor private static func load(_ tool: String) -> NSImage? {
+        if let cached = cache.object(forKey: tool as NSString) { return cached }
+        let names: [String]
+        switch tool {
+        case "Claude Code": names = ["Claude Code", "Claude"]
+        case "Grok": names = ["Grok Bot", "Grok", "Grok Build"]
+        case "Qoder": names = ["Qoder IDE", "Qoder", "QoderCN"]
+        case "Antigravity": names = ["Antigravity", "Antigravity IDE"]
+        case "Gemini CLI": names = ["Gemini"]
+        case "Trae": names = ["Trae", "Trae CN"]
+        default: names = [tool]
+        }
+        let workspace = NSWorkspace.shared
+        let folders = FileManager.default.urls(for: .applicationDirectory, in: [.localDomainMask, .userDomainMask])
+        for name in names {
+            for folder in folders {
+                let url = folder.appendingPathComponent(name + ".app")
+                if FileManager.default.fileExists(atPath: url.path) {
+                    let image = workspace.icon(forFile: url.path)
+                    cache.setObject(image, forKey: tool as NSString)
+                    return image
+                }
+            }
+        }
+        var identifiers = AIToolCatalog.additionalTools.first { $0.name == tool }?.cacheIdentifiers ?? []
+        if tool == "Codex" { identifiers = ["com.openai.codex"] }
+        if tool == "Claude Code" { identifiers = ["com.anthropic.claudefordesktop"] }
+        for id in identifiers where id.contains(".") {
+            if let url = workspace.urlForApplication(withBundleIdentifier: id) {
+                let image = workspace.icon(forFile: url.path)
+                cache.setObject(image, forKey: tool as NSString)
+                return image
+            }
+        }
+        return nil
+    }
+}
+
 struct AIPage: View {
     @EnvironmentObject private var model: LeafModel
     @State private var showTrashConfirmation = false
@@ -38,40 +98,63 @@ struct AIPage: View {
                         Text(String(format: tr("已选 %d 项"), model.selectedAIItems.count))
                             .font(.system(size: 10, weight: .medium, design: .rounded))
                             .foregroundStyle(ForestPalette.secondaryInk)
+                        if !model.selectedAIItems.isEmpty {
+                            Text(formattedBytes(model.selectedAIRecords.reduce(Int64(0)) { $0 + $1.size }))
+                                .font(.system(size: 10, design: .rounded))
+                        }
                         Spacer()
+                        let allSelected = model.selectedAIItems.count == model.aiDataRecords.count
+                        Button(tr(allSelected ? "全不选" : "全选")) {
+                            model.selectedAIItems = allSelected ? [] : Set(model.aiDataRecords.map { $0.url })
+                        }
+                        .disabled(model.isScanning || model.isCleaningAI)
                         Button { showTrashConfirmation = true } label: {
                             Label(tr("整理所选项目"), systemImage: "trash")
                         }
                             .buttonStyle(PrimaryButtonStyle())
-                            .disabled(model.selectedAIItems.isEmpty || model.isCleaningAI || model.isScanning)
+                            .disabled(model.aiTrashCandidates.isEmpty || model.isCleaningAI || model.isScanning)
+                    }
+                    if !model.selectedAIItems.isEmpty {
+                        Text(String(format: tr("可整理 %d 项，跳过 %d 项只读数据。"),
+                                    model.aiTrashCandidates.count, model.selectedAIItems.count - model.aiTrashCandidates.count))
+                            .font(.system(size: 11))
+                            .foregroundStyle(ForestPalette.secondaryInk)
                     }
                     ForEach(model.aiDataRecords) { record in
                         let selected = model.selectedAIItems.contains(record.url)
-                        HStack(spacing: 11) {
-                            Button { model.toggleAIItem(record) } label: {
-                                Image(systemName: record.canMoveToTrash ? (selected ? "checkmark.square.fill" : "square") : "lock.fill")
-                                    .foregroundStyle(record.canMoveToTrash && selected ? ForestPalette.forest : ForestPalette.secondaryInk)
-                            }.buttonStyle(.plain).disabled(!record.canMoveToTrash)
-                            Image(systemName: record.canMoveToTrash ? "leaf.fill" : "leaf")
-                                .font(.system(size: 13)).foregroundStyle(ForestPalette.moss)
-                            VStack(alignment: .leading, spacing: 3) {
-                                HStack(spacing: 8) {
-                                    Text(record.tool).font(.system(size: 12, weight: .semibold)).foregroundStyle(ForestPalette.ink)
-                                    Text(record.category).font(.system(size: 9, weight: .medium)).foregroundStyle(ForestPalette.forest)
+                        Button { model.toggleAIItem(record) } label: {
+                            HStack(spacing: 11) {
+                                Image(systemName: selected ? "checkmark.square.fill" : "square")
+                                    .foregroundStyle(selected ? ForestPalette.forest : ForestPalette.secondaryInk)
+                                AIToolIcon(tool: record.tool)
+                                VStack(alignment: .leading, spacing: 3) {
+                                    HStack(spacing: 8) {
+                                        Text(record.tool).font(.system(size: 12, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                                        if !record.canMoveToTrash {
+                                            Image(systemName: "lock.fill").font(.system(size: 9))
+                                                .foregroundStyle(ForestPalette.secondaryInk)
+                                        }
+                                        Text(record.category).font(.system(size: 9, weight: .medium)).foregroundStyle(ForestPalette.forest)
+                                    }
+                                    Text(record.url.path).font(.system(size: 9, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
+                                    Text(record.risk).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+                                    if let snapshot = record.sessionSnapshot {
+                                        Text(snapshot.modified, style: .date).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+                                    }
                                 }
-                                Text(record.url.path).font(.system(size: 9, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
-                                Text(record.risk).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
-                                if let snapshot = record.sessionSnapshot {
-                                    Text(snapshot.modified, style: .date).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
-                                }
+                                Spacer()
+                                VStack(alignment: .trailing, spacing: 3) {
+                                    Text(formattedBytes(record.size)).font(.system(size: 11, weight: .semibold, design: .monospaced))
+                                    Text(String(format: tr("%d 项"), record.itemCount)).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+                                }.foregroundStyle(ForestPalette.ink)
                             }
-                            Spacer()
-                            VStack(alignment: .trailing, spacing: 3) {
-                                Text(formattedBytes(record.size)).font(.system(size: 11, weight: .semibold, design: .monospaced))
-                                Text(String(format: tr("%d 项"), record.itemCount)).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
-                            }.foregroundStyle(ForestPalette.ink)
+                            .padding(13)
+                            .contentShape(Rectangle())
                         }
-                        .padding(13).background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 13))
+                        .buttonStyle(.plain)
+                        .disabled(model.isCleaningAI || model.isScanning)
+                        .accessibilityAddTraits(selected ? .isSelected : [])
+                        .background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 13))
                         .overlay(RoundedRectangle(cornerRadius: 13).stroke(ForestPalette.border, lineWidth: 1))
                         .contextMenu {
                             Button(tr("在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting([record.url]) }
@@ -83,10 +166,10 @@ struct AIPage: View {
         }
         .animation(.easeInOut(duration: 0.18), value: model.hasScannedAI)
         .confirmationDialog(tr("将所选 AI 数据移入废纸篓？"), isPresented: $showTrashConfirmation, titleVisibility: .visible) {
-            Button(tr("移入废纸篓"), role: .destructive) { model.moveSelectedAIDataToTrash() }
+            Button(tr("移入废纸篓"), role: .destructive) { Task { await model.moveSelectedAIDataToTrash() } }
             Button(tr("取消"), role: .cancel) { }
         } message: {
-            Text(tr("所选会话及关联目录会从原位置移走，可能从工具历史中消失。可从废纸篓放回原路径；数据库和 worktree 不会改动。") + "\n\n" + model.aiDataRecords.filter { model.selectedAIItems.contains($0.url) }.map { $0.url.path }.joined(separator: "\n"))
+            Text(tr("所选会话及关联目录会从原位置移走，可能从工具历史中消失。可从废纸篓放回原路径；数据库和 worktree 不会改动。") + "\n\n" + model.aiTrashCandidates.map { $0.url.path }.joined(separator: "\n"))
         }
     }
 

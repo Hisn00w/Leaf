@@ -39,13 +39,20 @@ final class AIToolScanningTests: XCTestCase {
         XCTAssertFalse(records.contains { $0.url.pathExtension == "db" && $0.canMoveToTrash })
     }
 
-    func testRunningToolLocksAllOfItsCacheLocations() async throws {
+    func testRunningToolAllowsCacheSelectionButOnlyIdleDirectoriesPassCleanup() async throws {
         _ = try folder(".cache/opencode")
         _ = try folder("Library/Caches/ai.opencode.desktop")
         _ = try folder("Library/Application Support/ai.opencode.desktop/Cache")
         let records = try await AIDataScanner.scan(age: .keepAll, home: home, activeToolNames: ["OpenCode"])
         XCTAssertEqual(records.count, 3)
-        XCTAssertTrue(records.allSatisfy { !$0.canMoveToTrash && $0.isInUse })
+        XCTAssertTrue(records.allSatisfy { $0.canMoveToTrash })
+        let cache = try XCTUnwrap(records.first?.url)
+        XCTAssertTrue(AIDataScanner.cacheIsIdle(cache) { _ in .idle })
+        XCTAssertFalse(AIDataScanner.cacheIsIdle(cache) { _ in .inUse })
+        XCTAssertFalse(AIDataScanner.cacheIsIdle(cache) { _ in .unknown })
+        let file = try FileHandle(forReadingFrom: cache.appendingPathComponent("fixture.dat"))
+        defer { try? file.close() }
+        XCTAssertFalse(AIDataScanner.cacheIsIdle(cache))
     }
 
     func testOtherToolsIncludeProtectedGeminiDataAndPartitionCaches() async throws {
