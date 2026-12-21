@@ -38,7 +38,7 @@ Leaf는 캐시를 정리하고, 설치된 소프트웨어를 살펴보고, 유�
 
 - **직접 다운로드**: [Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg) (macOS 14+)
 - **전체 릴리스**: [GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **현재 버전**: v0.1.5 (빌드 1005).
+- **현재 버전**: v0.1.5 (빌드 1005.1).
 
 DMG를 열고 Leaf.app을 Applications 폴더로 드래그하세요.
 

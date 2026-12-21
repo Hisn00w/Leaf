@@ -38,7 +38,7 @@ Leaf is a native macOS utility for cleaning caches, reviewing installed software
 
 - **Direct download**: [Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg) (macOS 14+)
 - **All releases**: [GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **Current release**: v0.1.5 (build 1005).
+- **Current release**: v0.1.5 (build 1005.1).
 
 Open the DMG and drag **Leaf.app** into **Applications**. This build is self-signed and has not been notarized by Apple. Users of v0.1.1 or later can update in **Settings → About Leaf → Check for Leaf updates**.
 
@@ -265,14 +265,14 @@ Sparkle reads the [latest appcast](https://github.com/Hisn00w/Leaf/releases/late
 
 Starting with v0.1.5, releases use a fixed self-signed identity. The first update may require renewed privacy consent. The release job requires the encrypted PKCS#12 identity (base64 in `LEAF_SELF_SIGNED_P12`) and `LEAF_SELF_SIGNED_PASSWORD` as Actions secrets. Local release builds require the same identity in Keychain. Sparkle uses a separate key.
 
-The [release workflow](.github/workflows/release.yml) runs when maintainers push a new stable tag such as `v0.1.5`. The first Sparkle release, `v0.1.1`, was signed locally. Build numbers follow `major × 1000000 + minor × 1000 + patch`, with up to three digits each for minor and patch.
+The [release workflow](.github/workflows/release.yml) runs when maintainers push a new stable tag such as `v0.1.5`. The first Sparkle release, `v0.1.1`, was signed locally. Build numbers follow `major × 1000000 + minor × 1000 + patch`, with up to three digits each for minor and patch. The corrected v0.1.5 build adds a .1 revision.
 
 Keep the private key backed up securely. To configure a new release environment, run `swift build` on the signing Mac. Check that `.build/artifacts/sparkle/Sparkle/bin/generate_keys --account com.leaf.mac -p` matches `SUPublicEDKey` in the packaging script. Export with the same tool using `--account com.leaf.mac -x <secure-path-outside-repository>` and store the contents in the Actions secret `SPARKLE_PRIVATE_KEY`. Never commit the private key. Existing clients rely on the matching public key.
 
 To verify locally without uploading, run these commands.
 
 ```sh
-LEAF_CODESIGN_IDENTITY=self-signed LEAF_UNIVERSAL=1 LEAF_VERSION=0.1.5 LEAF_BUILD=1005 ./scripts/package-app.sh
+LEAF_CODESIGN_IDENTITY=self-signed LEAF_UNIVERSAL=1 LEAF_VERSION=0.1.5 LEAF_BUILD=1005.1 ./scripts/package-app.sh
 ./scripts/sparkle-release.sh
 ```
 

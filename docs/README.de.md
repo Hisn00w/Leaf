@@ -38,7 +38,7 @@ Leaf ist ein natives macOS-Dienstprogramm zum Bereinigen von Caches, Prüfen ins
 
 - **Direktdownload**: [Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg) (macOS 14+)
 - **Alle Releases**: [GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **Aktuelle Version**: v0.1.5 (Build 1005).
+- **Aktuelle Version**: v0.1.5 (Build 1005.1).
 
 Öffne das DMG und ziehe Leaf.app in den Ordner Programme.
 

@@ -38,7 +38,7 @@ Leaf 是一款原生 macOS 維護工具，用來清理快取、查看已安裝�
 
 - **直接下載安裝檔**：[Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg)（macOS 14+）
 - **所有版本**：[GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **目前版本**：v0.1.5（build 1005）。已安裝使用者可在「設定 → 關於 Leaf → 檢查 Leaf 更新」中升級。
+- **目前版本**：v0.1.5（build 1005.1）。已安裝使用者可在「設定 → 關於 Leaf → 檢查 Leaf 更新」中升級。
 
 開啟 `Leaf.dmg`，將 `Leaf.app` 拖入「應用程式（`Applications`）」即可。由於目前發布版使用固定自簽憑證，未經 Apple 公證，首次開啟若遇系統安全提示，可在終端機執行：
 

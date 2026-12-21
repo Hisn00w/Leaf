@@ -31,6 +31,8 @@ jobs:
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]] || exit 1
           build=$((BASH_REMATCH[1]*1000000 + BASH_REMATCH[2]*1000 + BASH_REMATCH[3]))
+          # Replace the withdrawn build 1005 without colliding with v0.1.6.
+          if [[ "$GITHUB_REF_NAME" == v0.1.5 ]]; then build=1005.1; fi
           LEAF_CODESIGN_IDENTITY=self-signed LEAF_SKIP_APP_ZIP=1 LEAF_UNIVERSAL=1 LEAF_VERSION="${GITHUB_REF_NAME#v}" LEAF_BUILD="$build" ./scripts/package-app.sh
       - name: Remove signing keychain
         if: always()

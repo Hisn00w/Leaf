@@ -16,6 +16,11 @@ struct LeafApp: App {
     }
 
     init() {
+        // Packaging smoke test. Exit before starting services or touching hardware.
+        if CommandLine.arguments.dropFirst().elementsEqual(["--verify-launch"]) {
+            print("Leaf launch check passed")
+            exit(0)
+        }
         FanCommandLine.performIfRequested()
         services = AppServices.shared
         startsMenuBarOnly = UserDefaults.standard.bool(forKey: MenuBarOnlyController.storageKey)

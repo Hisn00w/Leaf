@@ -38,7 +38,7 @@ Leaf est un utilitaire macOS natif pour nettoyer les caches, examiner les logici
 
 - **Téléchargement direct** : [Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg) (macOS 14+)
 - **Toutes les versions** : [GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **Version actuelle** : v0.1.5 (build 1005).
+- **Version actuelle** : v0.1.5 (build 1005.1).
 
 Ouvrez le DMG et faites glisser Leaf.app dans Applications.
 

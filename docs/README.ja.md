@@ -38,7 +38,7 @@ Leaf は、キャッシュの整理、インストール済みソフトウェア
 
 - **直接ダウンロード**：[Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg)（macOS 14+）
 - **すべてのリリース**：[GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **現在のバージョン**：v0.1.5（build 1005）。
+- **現在のバージョン**：v0.1.5（build 1005.1）。
 
 DMG を開き、Leaf.app を Applications フォルダにドラッグしてください。
 
