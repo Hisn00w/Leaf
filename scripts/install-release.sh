@@ -56,4 +56,4 @@ else
 fi
 /usr/bin/codesign --verify --deep --strict "$target_app"
 printf 'Installed Leaf to %s\n' "$target_app"
-printf 'This build is ad-hoc signed. If macOS blocks the first launch, Control-click Leaf and choose Open.\n'
+printf 'This build is self-signed and has not been notarized by Apple. If macOS blocks the first launch, Control-click Leaf and choose Open.\n'

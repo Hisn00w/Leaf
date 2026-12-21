@@ -10,11 +10,33 @@ jobs:
     runs-on: macos-26
     steps:
       - uses: actions/checkout@v6
+      - name: Import release signing identity
+        env:
+          CERTIFICATE: ${{ secrets.LEAF_SELF_SIGNED_P12 }}
+          PASSWORD: ${{ secrets.LEAF_SELF_SIGNED_PASSWORD }}
+        run: |
+          set -euo pipefail
+          [[ -n "$CERTIFICATE" && -n "$PASSWORD" ]] || exit 1
+          keychain="$RUNNER_TEMP/leaf.keychain-db"
+          password="$(openssl rand -hex 32)"
+          security create-keychain -p "$password" "$keychain"
+          security unlock-keychain -p "$password" "$keychain"
+          security list-keychains -d user -s "$keychain" "$HOME/Library/Keychains/login.keychain-db"
+          umask 077
+          trap 'unlink "$RUNNER_TEMP/leaf.p12"' EXIT
+          printf '%s' "$CERTIFICATE" | base64 -D > "$RUNNER_TEMP/leaf.p12"
+          security import "$RUNNER_TEMP/leaf.p12" -k "$keychain" -P "$PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$password" "$keychain" >/dev/null
       - name: Package universal Leaf
         run: |
           [[ "$GITHUB_REF_NAME" =~ ^v(0|[1-9][0-9]*)\.(0|[1-9][0-9]{0,2})\.(0|[1-9][0-9]{0,2})$ ]] || exit 1
           build=$((BASH_REMATCH[1]*1000000 + BASH_REMATCH[2]*1000 + BASH_REMATCH[3]))
-          LEAF_SKIP_APP_ZIP=1 LEAF_UNIVERSAL=1 LEAF_VERSION="${GITHUB_REF_NAME#v}" LEAF_BUILD="$build" ./scripts/package-app.sh
+          LEAF_CODESIGN_IDENTITY=self-signed LEAF_SKIP_APP_ZIP=1 LEAF_UNIVERSAL=1 LEAF_VERSION="${GITHUB_REF_NAME#v}" LEAF_BUILD="$build" ./scripts/package-app.sh
+      - name: Remove signing keychain
+        if: always()
+        run: |
+          keychain="$RUNNER_TEMP/leaf.keychain-db"
+          if [[ -f "$keychain" ]]; then security delete-keychain "$keychain"; fi
       - name: Sign and verify Sparkle archive
         env:
           SPARKLE_PRIVATE_KEY: ${{ secrets.SPARKLE_PRIVATE_KEY }}

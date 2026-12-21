@@ -127,14 +127,22 @@ signing_identity="${LEAF_CODESIGN_IDENTITY:--}"
 if [[ "$signing_identity" == "-" ]]; then
     /usr/bin/codesign --force --sign - "$app_path"
 else
+    timestamp=--timestamp
+    if [[ "$signing_identity" == self-signed ]]; then
+        signing_identity=DEC8C3D80D65A5DF034838FEE08B34D812AE3661
+        timestamp=--timestamp=none
+    fi
     for item in XPCServices/Downloader.xpc XPCServices/Installer.xpc Updater.app Autoupdate .; do
-        codesign --force --options runtime --timestamp --sign "$signing_identity" "$framework/Versions/B/$item"
+        codesign --force --options runtime "$timestamp" --sign "$signing_identity" "$framework/Versions/B/$item"
     done
-    # Hardened runtime and a secure timestamp are mandatory for notarization.
-    /usr/bin/codesign --force --options runtime --timestamp \
+    # Keep the default certificate-bound designated requirement.
+    /usr/bin/codesign --force --options runtime "$timestamp" \
         --identifier "com.leaf.mac" --sign "$signing_identity" "$app_path"
 fi
 /usr/bin/codesign --verify --deep --strict "$app_path"
+if [[ "${LEAF_CODESIGN_IDENTITY:-}" == self-signed ]]; then
+    codesign --verify --strict -R="identifier \"com.leaf.mac\" and certificate leaf = H\"$signing_identity\"" "$app_path"
+fi
 if [[ "$signing_identity" == "-" ]]; then
     printf 'Signed ad-hoc: Gatekeeper warns on other Macs until the build is\n'
     printf 'signed with a Developer ID and notarized. See README "Signing".\n'

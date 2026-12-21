@@ -194,6 +194,8 @@ hdiutil convert "$readwrite_image" \
     -o "$dmg_path" >/dev/null
 
 signing_identity="${LEAF_CODESIGN_IDENTITY:--}"
+# The enclosed app keeps its fixed signature. Only Developer ID images use timestamps.
+if [[ "$signing_identity" == self-signed ]]; then signing_identity=-; fi
 if [[ "${LEAF_DMG_NO_SIGN:-0}" == "1" ]]; then
     printf 'Skipping image signature (LEAF_DMG_NO_SIGN=1)\n'
 elif [[ "$signing_identity" == "-" ]]; then

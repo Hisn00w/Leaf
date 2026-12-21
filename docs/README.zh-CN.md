@@ -23,7 +23,7 @@
 
 <p align="center">
   <a href="https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg">
-    <img src="https://img.shields.io/badge/下载-Leaf%20v0.1.4%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="下载 Leaf DMG">
+    <img src="https://img.shields.io/badge/下载-Leaf%20v0.1.5%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="下载 Leaf DMG">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="最新版本">
@@ -38,9 +38,9 @@ Leaf 是一款原生 macOS 维护工具，用来清理缓存、查看已安装�
 
 - **直接下载安装包**：[Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg)（macOS 14+）
 - **全部版本**：[GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **当前版本**：v0.1.4（build 1004）。已安装用户可在「设置 → 关于 Leaf → 检查 Leaf 更新」中升级。
+- **当前版本**：v0.1.5（build 1005）。已安装用户可在「设置 → 关于 Leaf → 检查 Leaf 更新」中升级。
 
-打开 `Leaf.dmg`，将 `Leaf.app` 拖入「应用程序（`Applications`）」即可。由于当前发布包为 ad-hoc 签名，首次打开若遇系统安全提示，可在终端执行：
+打开 `Leaf.dmg`，将 `Leaf.app` 拖入「应用程序（`Applications`）」即可。由于当前发布包使用固定自签名证书，未经 Apple 公证，首次打开若遇系统安全提示，可在终端执行：
 
 ```sh
 xattr -dr com.apple.quarantine /Applications/Leaf.app
@@ -121,7 +121,7 @@ LEAF_NOTARY_PROFILE=leaf-notary \
 ./scripts/package-dmg.sh
 ```
 
-当前发布版本为 `0.1.4`（build 1004），最低系统版本为 macOS 14.0。
+当前发布版本为 `0.1.5`（build 1005），最低系统版本为 macOS 14.0。
 
 ## 语言
 

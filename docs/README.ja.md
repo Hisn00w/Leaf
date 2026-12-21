@@ -23,7 +23,7 @@
 
 <p align="center">
   <a href="https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg">
-    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.4%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf DMG をダウンロード">
+    <img src="https://img.shields.io/badge/Download-Leaf%20v0.1.5%20(.dmg)-2e6f40?style=for-the-badge&logo=apple&logoColor=white" alt="Leaf DMG をダウンロード">
   </a>
   <a href="https://github.com/Hisn00w/Leaf/releases/latest">
     <img src="https://img.shields.io/github/v/release/Hisn00w/Leaf?style=for-the-badge&color=5a7d5c" alt="最新リリース">
@@ -38,7 +38,7 @@ Leaf は、キャッシュの整理、インストール済みソフトウェア
 
 - **直接ダウンロード**：[Leaf.dmg](https://github.com/Hisn00w/Leaf/releases/latest/download/Leaf.dmg)（macOS 14+）
 - **すべてのリリース**：[GitHub Releases](https://github.com/Hisn00w/Leaf/releases/latest)
-- **現在のバージョン**：v0.1.4（build 1004）。
+- **現在のバージョン**：v0.1.5（build 1005）。
 
 DMG を開き、Leaf.app を Applications フォルダにドラッグしてください。
 

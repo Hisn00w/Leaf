@@ -109,6 +109,7 @@ final class LeafModel: ObservableObject {
     private var lastCPUTicks: (UInt64, UInt64)?
     private var lastNetworkSample: (UInt64, UInt64, Date)?
     private var lastProcessTimes: [ProcessIdentity: ProcessCPUSample] = [:]
+    private let fanPresets = FanPresetSession()
     private var fanDriveEngaged = false
     private var fanRestoreTask: Task<Void, Never>?
     private var fanTemperatureSession: FanTemperatureSession?
@@ -268,13 +269,7 @@ final class LeafModel: ObservableObject {
     }
 
     private func applyFanPreset(_ drive: FanDrive) async -> Int32 {
-        var code = await Task.detached(priority: .userInitiated) {
-            FanController.apply(fraction: drive.fraction)
-        }.value
-        if !FanController.succeeded(code), FanController.needsAdministrator(code) {
-            code = FanController.applyAsAdministrator(fraction: drive.fraction)
-        }
-        return code
+        await fanPresets.apply(drive)
     }
 
     func enableCustomFanRule(threshold: Int, rpm: Int) {

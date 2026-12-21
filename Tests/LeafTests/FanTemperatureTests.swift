@@ -6,6 +6,36 @@ import XCTest
 /// All fan writes in this suite use a fake runtime. Real SMC writes and
 /// administrator prompts must never be triggered by automated checks.
 final class FanTemperatureTests: XCTestCase {
+    func testPresetWorkerConnectsToExpectedParentWithoutWriting() throws {
+        let path = "/private/tmp/leaf-test-" + UUID().uuidString
+        let listener = FanPresetSocket.socketFD()
+        defer { close(listener); unlink(path) }
+        guard FanPresetSocket.address(path, { Darwin.bind(listener, $0, $1) }) == 0,
+              listen(listener, 1) == 0 else { throw POSIXError(.EIO) }
+        let done = expectation(description: "Connected and closed")
+        DispatchQueue.global().async {
+            XCTAssertEqual(FanPresetSocket.run(path: path, parent: getpid()), 0)
+            done.fulfill()
+        }
+        var event = pollfd(fd: listener, events: Int16(POLLIN), revents: 0)
+        if poll(&event, 1, 2000) > 0 { close(accept(listener, nil, nil)) }
+        wait(for: [done], timeout: 3)
+    }
+
+    func testPresetConnectionReusesWorkerAndRestoresOnDisconnect() throws {
+        for commands: [UInt8] in [[1, 2, 3], [1, 2, 3, 0], [1, 2, 3, 255]] {
+            var pair: [Int32] = [-1, -1]
+            guard socketpair(AF_UNIX, SOCK_STREAM, 0, &pair) == 0 else { throw POSIXError(.EIO) }
+            defer { close(pair[0]); close(pair[1]) }
+            let client = pair[0]
+            XCTAssertEqual(commands.withUnsafeBytes { write(client, $0.baseAddress, $0.count) }, commands.count)
+            shutdown(client, SHUT_WR)
+            var writes: [Double] = []
+            FanPresetSocket.serve(pair[1]) { writes.append($0); return 0 }
+            XCTAssertEqual(writes, [0.35, 0.50, 0.80, -1])
+        }
+    }
+
     private let rule = FanTemperatureRule(threshold: 70, rpm: 3000)
 
     private func sample(_ cpu: Double?, gpu: Double? = nil, age: TimeInterval = 0) -> HardwareTelemetry {

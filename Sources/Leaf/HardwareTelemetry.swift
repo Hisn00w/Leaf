@@ -61,6 +61,9 @@ enum FanDrive: String, CaseIterable, Identifiable {
 enum FanCommandLine {
     static func performIfRequested() {
         let arguments = CommandLine.arguments
+        if arguments.count == 4, arguments[1] == "--fan-preset-worker", let pid = pid_t(arguments[3]) {
+            exit(FanPresetSocket.run(path: arguments[2], parent: pid))
+        }
         if let index = arguments.firstIndex(of: "--fan-temperature-worker") {
             guard let options = FanTemperatureWorker.Options(arguments: Array(arguments.dropFirst(index + 1))) else {
                 exit(Int32(FW_FAN_INVALID))
@@ -91,25 +94,6 @@ enum FanController {
 
     static func needsAdministrator(_ code: Int32) -> Bool {
         code == Int32(FW_FAN_WRITE) || code == Int32(FW_FAN_UNLOCK) || code == Int32(FW_FAN_NO_SMC)
-    }
-
-    /// FanBar writes through a privileged helper. When the normal process is rejected,
-    /// retry the same fraction with an administrator prompt.
-    static func applyAsAdministrator(fraction: Double) -> Int32 {
-        guard let executable = Bundle.main.executableURL?.path else { return Int32(FW_FAN_WRITE) }
-        let source = """
-        do shell script quoted form of "\(executable.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\""))" & " --fan-fraction \(fraction)" with administrator privileges
-        """
-        var error: NSDictionary?
-        let result = NSAppleScript(source: source)?.executeAndReturnError(&error)
-        if let error, (error["NSAppleScriptErrorNumber"] as? Int) == -128 {
-            return cancelled
-        }
-        if let text = result?.stringValue?.trimmingCharacters(in: .whitespacesAndNewlines),
-           let code = Int32(text) {
-            return code
-        }
-        return Int32(FW_FAN_WRITE)
     }
 
     static func succeeded(_ code: Int32) -> Bool {
