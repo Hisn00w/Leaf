@@ -12,19 +12,19 @@ struct HardwareSensorCard: View {
         VStack(spacing: 0) {
             HStack(spacing: 10) {
                 Image(systemName: "leaf.circle.fill")
-                    .font(.system(size: 22))
+                    .leafFont(.pageTitle)
                     .foregroundStyle(ForestPalette.forest)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("硬件传感器"))
-                        .font(.system(size: 12, weight: .semibold))
+                        .leafFont(.callout, weight: .semibold)
                         .foregroundStyle(ForestPalette.ink)
                     Text(tr("CPU、GPU、SSD 与电池的温度采样"))
-                        .font(.system(size: 10))
+                        .leafFont(.caption)
                         .foregroundStyle(ForestPalette.secondaryInk)
                 }
                 Spacer(minLength: 6)
                 Text(telemetry?.readError ?? tr("每 4 秒刷新"))
-                    .font(.system(size: 9))
+                    .leafFont(.micro)
                     .foregroundStyle(ForestPalette.secondaryInk)
             }
             .padding(.horizontal, 12)
@@ -55,24 +55,24 @@ struct HardwareSensorCard: View {
         VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 6) {
                 Image(systemName: symbol)
-                    .font(.system(size: 10, weight: .semibold))
+                    .leafFont(.caption, weight: .semibold)
                     .foregroundStyle(tint)
                     .frame(width: 19, height: 19)
                     .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 6))
                 Text(title)
-                    .font(.system(size: 9, weight: .semibold))
+                    .leafFont(.micro, weight: .semibold)
                     .foregroundStyle(ForestPalette.secondaryInk)
                     .lineLimit(1)
                 Spacer(minLength: 0)
             }
             Text(value.map { String(format: "%.1f°C", $0) } ?? "—")
-                .font(.system(size: 15, weight: .semibold, design: .rounded))
+                .leafFont(.title3, weight: .semibold, design: .rounded)
                 .foregroundStyle(ForestPalette.ink)
                 .monospacedDigit()
                 .lineLimit(1)
                 .minimumScaleFactor(0.7)
             Text(detail)
-                .font(.system(size: 8))
+                .leafFont(.micro)
                 .foregroundStyle(ForestPalette.secondaryInk)
                 .lineLimit(1)
                 .minimumScaleFactor(0.8)
@@ -80,11 +80,7 @@ struct HardwareSensorCard: View {
         }
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ForestPalette.fog.opacity(0.55), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(ForestPalette.border, lineWidth: 1)
-        }
+        .leafCard(cornerRadius: 10)
         .accessibilityElement(children: .combine)
     }
 }
@@ -100,20 +96,20 @@ struct AccessoryBatteryCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(spacing: 8) {
                 Image(systemName: "battery.100percent")
-                    .font(.system(size: 15, weight: .medium))
+                    .leafFont(.title3, weight: .medium)
                     .foregroundStyle(ForestPalette.moss)
                     .frame(width: 30, height: 30)
                     .background(ForestPalette.moss.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
                 Text(tr("外设电量"))
-                    .font(.system(size: 12, weight: .semibold))
+                    .leafFont(.callout, weight: .semibold)
                     .foregroundStyle(ForestPalette.ink)
                 Spacer()
                 Text(tr("每 10 分钟刷新"))
-                    .font(.system(size: 9))
+                    .leafFont(.micro)
                     .foregroundStyle(ForestPalette.secondaryInk)
                 Button { model.refreshAccessoryBatteries() } label: {
                     Image(systemName: "arrow.clockwise")
-                        .font(.system(size: 11, weight: .medium))
+                        .leafFont(.footnote, weight: .medium)
                         .frame(width: 34, height: 34)
                         .contentShape(Rectangle())
                 }
@@ -129,10 +125,10 @@ struct AccessoryBatteryCard: View {
                         .foregroundStyle(ForestPalette.secondaryInk)
                     VStack(alignment: .leading, spacing: 3) {
                         Text(model.isReadingAccessoryBatteries ? tr("正在读取外设电量…") : tr("未发现可读取电量的外设"))
-                            .font(.system(size: 10, weight: .medium))
+                            .leafFont(.caption, weight: .medium)
                             .foregroundStyle(ForestPalette.ink)
                         Text(tr("支持系统上报电量、Logitech HID++、ATK / VXE、Endgame Gear、VAXEE、Nordic 和 DARKRIM 设备。"))
-                            .font(.system(size: 9))
+                            .leafFont(.micro)
                             .foregroundStyle(ForestPalette.secondaryInk)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -161,12 +157,12 @@ struct AccessoryBatteryCard: View {
                 fallbackColor: tint(for: accessory.percentage)
             )
                 .frame(width: 76, height: 76)
-                .background(ForestPalette.window.opacity(0.30), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                .background(Color.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
 
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 4) {
                     Text(model.accessoryName(for: accessory))
-                        .font(.system(size: 10, weight: .medium))
+                        .leafFont(.caption, weight: .medium)
                         .foregroundStyle(ForestPalette.secondaryInk)
                         .lineLimit(1)
                         .help(model.accessoryName(for: accessory))
@@ -177,13 +173,13 @@ struct AccessoryBatteryCard: View {
                 if let modelName = accessory.modelName,
                    modelName.localizedCaseInsensitiveCompare(model.accessoryName(for: accessory)) != .orderedSame {
                     Text(modelName)
-                        .font(.system(size: 8))
+                        .leafFont(.micro)
                         .foregroundStyle(ForestPalette.secondaryInk)
                         .lineLimit(1)
                 }
                 if let status = accessory.status {
                     Text(tr(status))
-                        .font(.system(size: 9))
+                        .leafFont(.micro)
                         .foregroundStyle(ForestPalette.secondaryInk)
                         .lineLimit(1)
                 }
@@ -201,11 +197,7 @@ struct AccessoryBatteryCard: View {
             .padding(.trailing, 8)
         }
         .padding(9)
-        .background(ForestPalette.fog.opacity(0.55), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-        .overlay {
-            RoundedRectangle(cornerRadius: 10, style: .continuous)
-                .stroke(ForestPalette.border, lineWidth: 1)
-        }
+        .leafCard(cornerRadius: 10)
         .accessibilityElement(children: .contain)
     }
 
@@ -244,7 +236,7 @@ struct AccessoryArtworkView: View {
                 .accessibilityLabel(accessory.modelName ?? accessory.name)
         } else {
             Image(systemName: fallbackSymbol)
-                .font(.system(size: 20, weight: .medium))
+                .leafFont(.heading, weight: .medium)
                 .foregroundStyle(fallbackColor)
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
                 .accessibilityLabel(accessory.kind.map { tr($0.rawValue) } ?? tr("外设图片"))
@@ -307,7 +299,7 @@ struct AccessoryImageMenu: View {
             }
         } label: {
             Image(systemName: "photo")
-                .font(.system(size: 10, weight: .medium))
+                .leafFont(.caption, weight: .medium)
                 .foregroundStyle(ForestPalette.forest)
                 .frame(width: 24, height: 24)
                 .contentShape(Rectangle())
@@ -414,7 +406,7 @@ struct AccessoryRenameButton: View {
             isPresented = true
         } label: {
             Image(systemName: "pencil")
-                .font(.system(size: 10, weight: .medium))
+                .leafFont(.caption, weight: .medium)
                 .foregroundStyle(ForestPalette.secondaryInk)
                 .frame(width: 22, height: 24)
                 .contentShape(Rectangle())
@@ -424,17 +416,17 @@ struct AccessoryRenameButton: View {
         .accessibilityLabel(tr("重命名外设") + ": " + model.accessoryName(for: accessory))
         .popover(isPresented: $isPresented, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(tr("外设名称")).font(.system(size: 13, weight: .semibold))
+                Text(tr("外设名称")).leafFont(.body, weight: .semibold)
                 TextField(tr("外设名称"), text: $name)
                     .textFieldStyle(.roundedBorder)
                     .focused($isEditing)
                     .onSubmit { save() }
                 Text(String(format: tr("识别名称：%@"), accessory.name))
-                    .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
                 if !valid {
                     Text(tr("请输入 1–40 个字符的名称。"))
-                        .font(.system(size: 10)).foregroundStyle(ForestPalette.clay)
+                        .leafFont(.caption).foregroundStyle(ForestPalette.clay)
                 }
                 HStack(spacing: 9) {
                     Button(tr("恢复默认")) {

@@ -14,6 +14,8 @@ final class HardwareSensorTests: XCTestCase {
             XCTAssertNil(telemetry.gpuTemperature)
             XCTAssertNil(telemetry.ssdTemperature)
             XCTAssertNil(telemetry.batteryTemperature)
+            XCTAssertNil(telemetry.socPowerWatts)
+            XCTAssertNil(telemetry.systemPowerWatts)
         } else {
             for temperature in [
                 telemetry.cpuTemperature,
@@ -22,6 +24,9 @@ final class HardwareSensorTests: XCTestCase {
                 telemetry.batteryTemperature
             ].compactMap({ $0 }) {
                 XCTAssertTrue((10...120).contains(temperature), "implausible temperature \(temperature)")
+            }
+            for power in [telemetry.socPowerWatts, telemetry.systemPowerWatts].compactMap({ $0 }) {
+                XCTAssertTrue((0...1000).contains(power), "implausible power \(power)")
             }
         }
     }
@@ -57,6 +62,43 @@ final class HardwareSensorTests: XCTestCase {
             0.08,
             accuracy: 0.0001
         )
+    }
+
+    func testTransientMissingTemperatureCarriesLastGoodValue() {
+        let now = Date()
+        let previous = HardwareTelemetry(
+            sampledAt: now.addingTimeInterval(-4),
+            cpuTemperature: 44.5, gpuTemperature: 43.0, ssdTemperature: 30,
+            batteryTemperature: 29, socPowerWatts: 10, systemPowerWatts: 18,
+            fans: [FanTelemetry(index: 0, currentRPM: 1800, minimumRPM: 1200, maximumRPM: 5000)],
+            readError: nil
+        )
+        let transient = HardwareTelemetry(
+            sampledAt: now,
+            cpuTemperature: nil, gpuTemperature: nil, ssdTemperature: nil,
+            batteryTemperature: nil, socPowerWatts: nil, systemPowerWatts: nil,
+            fans: [], readError: nil
+        )
+        let merged = transient.carryingForwardMissingValues(from: previous)
+        XCTAssertEqual(merged.cpuTemperature, 44.5)
+        XCTAssertEqual(merged.gpuTemperature, 43.0)
+        XCTAssertEqual(merged.socPowerWatts, 10)
+        XCTAssertEqual(merged.fans.first?.currentRPM, 1800)
+
+        let stalePrevious = HardwareTelemetry(
+            sampledAt: now.addingTimeInterval(-120),
+            cpuTemperature: 44.5, gpuTemperature: nil, ssdTemperature: nil,
+            batteryTemperature: nil, socPowerWatts: nil, systemPowerWatts: nil,
+            fans: [], readError: nil
+        )
+        XCTAssertNil(transient.carryingForwardMissingValues(from: stalePrevious).cpuTemperature)
+        let failed = HardwareTelemetry(
+            sampledAt: now,
+            cpuTemperature: nil, gpuTemperature: nil, ssdTemperature: nil,
+            batteryTemperature: nil, socPowerWatts: nil, systemPowerWatts: nil,
+            fans: [], readError: "AppleSMC 读取不可用"
+        )
+        XCTAssertNil(failed.carryingForwardMissingValues(from: previous).cpuTemperature)
     }
 
     func testFanTelemetryStaysInsideReportedRange() {

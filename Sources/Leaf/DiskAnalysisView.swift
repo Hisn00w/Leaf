@@ -19,7 +19,7 @@ struct AnalyzePage: View {
         VStack(alignment: .leading, spacing: 20) {
             toolbar
             if let message = model.diskOperationMessage {
-                Label(message, systemImage: "info.circle").font(.system(size: 12)).textSelection(.enabled)
+                Label(message, systemImage: "info.circle").leafFont(.callout).textSelection(.enabled)
             }
             if let error = model.scanError {
                 EmptyStateCard(title: tr("无法读取此文件夹"), detail: error, symbol: "exclamationmark.triangle")
@@ -36,7 +36,7 @@ struct AnalyzePage: View {
                 }
                 if model.isAnalyzingDisk {
                     HStack(spacing: 10) { ProgressView().controlSize(.small); Text(tr("正在计算叶片面积…")) }
-                        .font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
+                        .leafFont(.callout).foregroundStyle(ForestPalette.secondaryInk)
                 }
                 footer
             }
@@ -57,9 +57,9 @@ struct AnalyzePage: View {
     private var toolbar: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 6) {
-                Text(tr("磁盘空间")).font(.system(size: 24, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                Text(tr("磁盘空间")).leafFont(.pageTitle, weight: .semibold).foregroundStyle(ForestPalette.ink)
                 Text(tr("看清空间的去向。"))
-                    .font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.callout).foregroundStyle(ForestPalette.secondaryInk)
             }
             Spacer(minLength: 12)
             if model.scanRoot != nil {
@@ -67,7 +67,7 @@ struct AnalyzePage: View {
                     Label(tr("返回位置选择"), systemImage: "arrow.uturn.backward")
                 }
                 .buttonStyle(.plain)
-                .font(.system(size: 11, weight: .medium))
+                .leafFont(.footnote, weight: .medium)
                 .disabled(model.isTrashingDiskEntry)
             }
             if model.isAnalyzingDisk {
@@ -82,8 +82,7 @@ struct AnalyzePage: View {
                 Button(tr("选择文件夹")) { model.chooseFolderAndAnalyze() }
             } label: { Label(tr("选择位置"), systemImage: "folder") }
                 .menuStyle(.borderlessButton).fixedSize().padding(.horizontal, 13).padding(.vertical, 10)
-                .background(ForestPalette.card, in: Capsule())
-                .overlay(Capsule().stroke(ForestPalette.border, lineWidth: 1))
+                .leafControlSurface(Capsule(), fallback: ForestPalette.card)
                 .disabled(model.isTrashingDiskEntry || model.isAnalyzingDisk)
         }
     }
@@ -93,22 +92,22 @@ struct AnalyzePage: View {
             HStack(spacing: 9) {
                 Image(systemName: "internaldrive").foregroundStyle(ForestPalette.secondaryInk)
                 ForEach(Array(model.analysisBreadcrumbs.enumerated()), id: \.offset) { index, url in
-                    if index > 0 { Image(systemName: "chevron.right").font(.system(size: 8, weight: .semibold)).foregroundStyle(ForestPalette.secondaryInk) }
+                    if index > 0 { Image(systemName: "chevron.right").leafFont(.micro, weight: .semibold).foregroundStyle(ForestPalette.secondaryInk) }
                     Button(url.path == "/" ? tr("整个磁盘") : url.lastPathComponent) { model.navigateToFolder(url) }
                         .buttonStyle(.plain).foregroundStyle(index == model.analysisBreadcrumbs.count - 1 ? ForestPalette.ink : ForestPalette.secondaryInk)
                         .disabled(model.isAnalyzingDisk || model.isTrashingDiskEntry)
                 }
-            }.font(.system(size: 12, weight: .medium)).padding(.vertical, 3)
+            }.leafFont(.callout, weight: .medium).padding(.vertical, 3)
         }
     }
 
     private var mapPanel: some View {
         VStack(alignment: .leading, spacing: 0) {
             HStack(alignment: .firstTextBaseline) {
-                Text(formattedBytes(total)).font(.system(size: 25, weight: .medium, design: .rounded)).foregroundStyle(ForestPalette.ink)
-                Text(tr("已读取")).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                Text(formattedBytes(total)).leafFont(.pageTitle, weight: .medium, design: .rounded).foregroundStyle(ForestPalette.ink)
+                Text(tr("已读取")).leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                 Spacer()
-                Text(String(format: tr("%d 项"), model.diskEntries.count)).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                Text(String(format: tr("%d 项"), model.diskEntries.count)).leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
             }.padding(.horizontal, 24).padding(.top, 22)
             DiskLeafMap(groups: groups, hovered: $hovered, open: open, trash: requestTrash) {
                 showsSmallItems = true; showsLargestFiles = false
@@ -117,27 +116,26 @@ struct AnalyzePage: View {
             .overlay {
                 if total == 0 {
                     VStack(spacing: 10) {
-                        Image(systemName: "leaf").font(.system(size: 30, weight: .ultraLight))
+                        Image(systemName: "leaf").leafFont(.display, weight: .ultraLight)
                         Text(model.isAnalyzingDisk ? tr("正在读取…") : tr("没有已读取的文件"))
-                            .font(.system(size: 13))
+                            .leafFont(.body)
                     }.foregroundStyle(ForestPalette.secondaryInk)
                 }
             }
             HStack(spacing: 6) {
-                Image(systemName: "leaf").font(.system(size: 11))
-                Text(tr("叶片面积代表容量")).font(.system(size: 11))
+                Image(systemName: "leaf").leafFont(.footnote)
+                Text(tr("叶片面积代表容量")).leafFont(.footnote)
                 Spacer()
                 if !smallEntries.isEmpty {
                     Button(String(format: tr("另有 %d 个小项目"), smallEntries.count)) {
                         showsSmallItems.toggle(); showsLargestFiles = false
-                    }.buttonStyle(.plain).font(.system(size: 11, weight: .medium))
+                    }.buttonStyle(.plain).leafFont(.footnote, weight: .medium)
                 }
             }
             .foregroundStyle(ForestPalette.secondaryInk).padding(.horizontal, 24).padding(.bottom, 20)
         }
         .frame(height: 380)
-        .background(ForestPalette.card.opacity(0.72), in: RoundedRectangle(cornerRadius: 22))
-        .overlay(RoundedRectangle(cornerRadius: 22).stroke(ForestPalette.border, lineWidth: 1))
+        .leafCard(cornerRadius: 22)
     }
 
     private var filePanel: some View {
@@ -146,9 +144,9 @@ struct AnalyzePage: View {
                 .onChange(of: showsLargestFiles) { _, _ in showsSmallItems = false }
             if showsSmallItems {
                 HStack {
-                    Text(tr("小项目")).font(.system(size: 12, weight: .semibold))
+                    Text(tr("小项目")).leafFont(.callout, weight: .semibold)
                     Spacer()
-                    Button(tr("显示全部")) { showsSmallItems = false }.buttonStyle(.plain).font(.system(size: 11))
+                    Button(tr("显示全部")) { showsSmallItems = false }.buttonStyle(.plain).leafFont(.footnote)
                 }
             }
             ScrollView {
@@ -168,19 +166,19 @@ struct AnalyzePage: View {
                 HStack(spacing: 10) {
                     RoundedRectangle(cornerRadius: 2).fill(DiskLeafPalette.color(for: entry, in: groups)).frame(width: 3, height: 27).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 5) {
-                        Text(entry.name).font(.system(size: 12, weight: .medium)).foregroundStyle(ForestPalette.ink).lineLimit(1).truncationMode(.middle)
+                        Text(entry.name).leafFont(.callout, weight: .medium).foregroundStyle(ForestPalette.ink).lineLimit(1).truncationMode(.middle)
                         HStack(spacing: 5) {
                             Text(entry.isCalculating && entry.size == 0 ? tr("计算中") : formattedBytes(entry.size)).monospacedDigit()
                             if entry.isCalculating && entry.size > 0 { Text(tr("计算中")) }
                             if entry.unreadableItemCount > 0 { Image(systemName: "exclamationmark.triangle").help(tr("部分不可读")) }
                             if entry.isSymbolicLink { Image(systemName: "link") }
-                        }.font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                        }.leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                         if showsLargestFiles {
-                            Text(entry.url.deletingLastPathComponent().path).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
+                            Text(entry.url.deletingLastPathComponent().path).leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
                         }
                     }
                     Spacer(minLength: 0)
-                    if entry.isDirectory { Image(systemName: "chevron.right").font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk) }
+                    if entry.isDirectory { Image(systemName: "chevron.right").leafFont(.micro).foregroundStyle(ForestPalette.secondaryInk) }
                 }.contentShape(Rectangle())
             }.buttonStyle(.plain).disabled(model.isAnalyzingDisk || model.isTrashingDiskEntry)
             Menu {
@@ -190,7 +188,7 @@ struct AnalyzePage: View {
                 .accessibilityLabel(tr("文件操作") + " " + entry.name).disabled(model.isTrashingDiskEntry || model.isAnalyzingDisk)
         }
         .padding(.horizontal, 9).padding(.vertical, 9)
-        .background(hovered == entry.url ? ForestPalette.card : .clear, in: RoundedRectangle(cornerRadius: 10))
+        .background(hovered == entry.url ? Color.primary.opacity(0.08) : .clear, in: RoundedRectangle(cornerRadius: 10))
         .onHover { hovered = $0 ? entry.url : nil }
         .contextMenu { DiskEntryMenu(entry: entry, trash: requestTrash) }
         .help(entry.url.path + (entry.isCalculating ? " · " + tr("计算中") : ""))
@@ -201,9 +199,9 @@ struct AnalyzePage: View {
             BotanicalDiskLeaf().fill(LinearGradient(colors: [ForestPalette.moss, ForestPalette.forest], startPoint: .topLeading, endPoint: .bottomTrailing))
                 .frame(width: 110, height: 110).overlay { BotanicalDiskVeins().stroke(.white.opacity(0.28), lineWidth: 0.8).frame(width: 110, height: 110) }
                 .accessibilityHidden(true)
-            Text(tr("从一个文件夹开始")).font(.system(size: 20, weight: .medium))
+            Text(tr("从一个文件夹开始")).leafFont(.heading, weight: .medium)
             Text(tr("每片叶子是一处空间，大小随容量变化。"))
-                .font(.system(size: 13)).foregroundStyle(ForestPalette.secondaryInk)
+                .leafFont(.body).foregroundStyle(ForestPalette.secondaryInk)
             HStack(spacing: 12) {
                 Button(tr("扫描整个磁盘")) { Task { await model.analyzeWholeDisk() } }.buttonStyle(PrimaryButtonStyle())
                 Button(tr("选择文件夹")) { model.chooseFolderAndAnalyze() }.buttonStyle(SecondaryButtonStyle())
@@ -220,8 +218,8 @@ struct AnalyzePage: View {
                 if let date = model.diskScannedAt { Text(date, style: .time) }
             }
             Text(tr("文件大小按逻辑容量统计；共享磁盘块可能重复计入，部分不可读目录仅显示已读取大小。"))
-                .font(.system(size: 10))
-        }.font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                .leafFont(.caption)
+        }.leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
     }
 
     private func open(_ entry: DiskEntry) {
@@ -305,7 +303,7 @@ private struct DiskLeafMap: View {
                         if diameter > 220 {
                             let total = groups.reduce(0) { $0 + $1.bytes }
                             Text((total > 0 ? group.bytes / total : 0).formatted(.percent.precision(.fractionLength(1))))
-                                .font(.system(size: 11)).opacity(0.65).padding(.top, 2)
+                                .leafFont(.footnote).opacity(0.65).padding(.top, 2)
                         }
                     }.foregroundStyle(.white).frame(width: diameter * 0.48)
                         .offset(x: -diameter * 0.015, y: -diameter * 0.015)

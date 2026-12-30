@@ -49,7 +49,6 @@ final class MenuBarOnlyController {
         UserDefaults.standard.set(enabled, forKey: Self.storageKey)
         allowsMainWindow = !enabled
         if enabled {
-            UserDefaults.standard.set(true, forKey: "showMenuBarItem")
             StatusBarItemController.shared.setVisible(true)
             windows.allObjects.forEach { $0.orderOut(nil) }
         }

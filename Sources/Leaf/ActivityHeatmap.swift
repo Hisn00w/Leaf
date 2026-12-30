@@ -213,10 +213,10 @@ struct ActivityHeatmapCard: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(tr("运行记录")).font(.system(size: 10, weight: .semibold)).foregroundStyle(ForestPalette.forest)
-                    Text(tr("过去一年的运行记录")).font(.system(size: 18, weight: .semibold, design: .rounded)).foregroundStyle(ForestPalette.ink)
+                    Text(tr("运行记录")).leafFont(.caption, weight: .semibold).foregroundStyle(ForestPalette.forest)
+                    Text(tr("过去一年的运行记录")).leafFont(.heading, weight: .semibold, design: .rounded).foregroundStyle(ForestPalette.ink)
                     Text(caption)
-                        .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                        .leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
                 }
                 Spacer(minLength: 8)
                 LeafSegments(
@@ -229,8 +229,7 @@ struct ActivityHeatmapCard: View {
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ForestPalette.card.opacity(0.78), in: RoundedRectangle(cornerRadius: 15))
-        .overlay(RoundedRectangle(cornerRadius: 15).stroke(ForestPalette.border, lineWidth: 1))
+        .leafCard(cornerRadius: 15)
     }
 }
 
@@ -269,7 +268,7 @@ struct ActivityHeatmapView: View {
                         Color.clear.frame(height: labelHeight)
                         ForEach(grid.monthMarks) { mark in
                             Text(mark.title)
-                                .font(.system(size: 9))
+                                .leafFont(.micro)
                                 .foregroundStyle(ForestPalette.secondaryInk)
                                 .fixedSize()
                                 .offset(x: CGFloat(mark.column) * (cell + gap))
@@ -283,18 +282,18 @@ struct ActivityHeatmapView: View {
             HStack(spacing: 10) {
                 if grid.isEmpty {
                     Text(tr("还没有活动记录。完成一次清理或优化，这一格就会亮起。"))
-                        .font(.system(size: 9))
+                        .leafFont(.micro)
                         .foregroundStyle(ForestPalette.secondaryInk)
                 }
                 Spacer(minLength: 0)
                 HStack(spacing: 3) {
-                    Text(tr("少")).font(.system(size: 8)).foregroundStyle(ForestPalette.secondaryInk)
+                    Text(tr("少")).leafFont(.micro).foregroundStyle(ForestPalette.secondaryInk)
                     ForEach(0..<5, id: \.self) { level in
                         RoundedRectangle(cornerRadius: 2.5, style: .continuous)
                             .fill(fill(level))
                             .frame(width: 9, height: 9)
                     }
-                    Text(tr("多")).font(.system(size: 8)).foregroundStyle(ForestPalette.secondaryInk)
+                    Text(tr("多")).leafFont(.micro).foregroundStyle(ForestPalette.secondaryInk)
                 }
             }
         }

@@ -125,24 +125,24 @@ struct AdapterChargerCard: View {
 
                 VStack(alignment: .leading, spacing: 4) {
                     Text(tr("充电头档案"))
-                        .font(.system(size: 9, weight: .semibold))
+                        .leafFont(.micro, weight: .semibold)
                         .foregroundStyle(ForestPalette.secondaryInk)
                     Text(AdapterDisplay.title(identity: identity, override: override))
-                        .font(.system(size: 14, weight: .semibold, design: .rounded))
+                        .leafFont(.title3, weight: .semibold, design: .rounded)
                         .foregroundStyle(ForestPalette.ink)
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                     let subtitle = AdapterDisplay.subtitle(identity: identity, override: override)
                     if !subtitle.isEmpty {
                         Text(subtitle)
-                            .font(.system(size: 10, design: .monospaced))
+                            .leafFont(.caption, design: .monospaced)
                             .foregroundStyle(ForestPalette.secondaryInk)
                             .lineLimit(2)
                             .fixedSize(horizontal: false, vertical: true)
                     }
                     if let protocols = AdapterDisplay.protocols(identity: identity, override: override) {
                         Text(protocols)
-                            .font(.system(size: 9))
+                            .leafFont(.micro)
                             .foregroundStyle(ForestPalette.secondaryInk)
                             .lineLimit(1)
                     }
@@ -151,7 +151,7 @@ struct AdapterChargerCard: View {
                 VStack(alignment: .trailing, spacing: 6) {
                     Button { showsEditor = true } label: {
                         Image(systemName: "square.and.pencil")
-                            .font(.system(size: 12, weight: .medium))
+                            .leafFont(.callout, weight: .medium)
                             .foregroundStyle(ForestPalette.forest)
                             .frame(width: 26, height: 26)
                             .background(ForestPalette.forest.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
@@ -164,7 +164,7 @@ struct AdapterChargerCard: View {
 
             if !identity.isConnected {
                 Label(tr("未连接电源适配器。接上后这里会显示识别到的充电头。"), systemImage: "powerplug")
-                    .font(.system(size: 10))
+                    .leafFont(.caption)
                     .foregroundStyle(ForestPalette.secondaryInk)
             } else {
                 Divider().overlay(ForestPalette.border)
@@ -174,14 +174,14 @@ struct AdapterChargerCard: View {
                     AdapterFact(title: tr("平均功率"), value: session.averageWattsText ?? "—")
                 }
                 Text(tr("识别信息来自系统电源协商结果；第三方充电头通常只上报厂商与产品编号，可手动命名并配图。"))
-                    .font(.system(size: 9))
+                    .leafFont(.micro)
                     .foregroundStyle(ForestPalette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
         }
         .padding(embedded ? 10 : 14)
         .frame(maxWidth: .infinity, alignment: .topLeading)
-        .modifier(GlassCardSurface(cornerRadius: embedded ? 12 : 14, tint: ForestPalette.moss, usesGlass: false))
+        .modifier(GlassCardSurface(cornerRadius: embedded ? 12 : 14, tint: ForestPalette.moss))
         .sheet(isPresented: $showsEditor) {
             AdapterEditorSheet(identity: identity)
         }
@@ -194,9 +194,9 @@ private struct AdapterFact: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 8, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1)
+            Text(title).leafFont(.micro, weight: .medium).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1)
             Text(value)
-                .font(.system(size: 11, weight: .semibold, design: .rounded))
+                .leafFont(.footnote, weight: .semibold, design: .rounded)
                 .foregroundStyle(ForestPalette.ink)
                 .monospacedDigit()
                 .lineLimit(1)
@@ -227,9 +227,9 @@ private struct AdapterEditorSheet: View {
                     .frame(width: 64, height: 64)
                     .background(ForestPalette.forest.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(tr("编辑充电头")).font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(ForestPalette.ink)
+                    Text(tr("编辑充电头")).leafFont(.title3, weight: .semibold, design: .rounded).foregroundStyle(ForestPalette.ink)
                     Text(AdapterDisplay.subtitle(identity: identity, override: nil))
-                        .font(.system(size: 10, design: .monospaced))
+                        .leafFont(.caption, design: .monospaced)
                         .foregroundStyle(ForestPalette.secondaryInk)
                         .lineLimit(1)
                 }
@@ -252,12 +252,12 @@ private struct AdapterEditorSheet: View {
                 }
                 Spacer()
                 if let imageMessage {
-                    Text(imageMessage).font(.system(size: 9)).foregroundStyle(ForestPalette.clay)
+                    Text(imageMessage).leafFont(.micro).foregroundStyle(ForestPalette.clay)
                 }
             }
 
             Text(tr("名称、型号与图片只保存在本机，用于这台 Mac 上识别这个充电头。"))
-                .font(.system(size: 9))
+                .leafFont(.micro)
                 .foregroundStyle(ForestPalette.secondaryInk)
 
             HStack {
@@ -274,7 +274,6 @@ private struct AdapterEditorSheet: View {
         }
         .padding(18)
         .frame(width: 420)
-        .background(ForestPalette.window)
         .onAppear(perform: load)
     }
 
@@ -325,14 +324,10 @@ private struct LabeledField: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 9, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+            Text(title).leafFont(.micro, weight: .medium).foregroundStyle(ForestPalette.secondaryInk)
             TextField(placeholder, text: $text)
-                .textFieldStyle(.plain)
-                .font(.system(size: 11))
-                .padding(.horizontal, 9)
-                .padding(.vertical, 6)
-                .background(ForestPalette.fog.opacity(0.86), in: RoundedRectangle(cornerRadius: 8))
-                .overlay(RoundedRectangle(cornerRadius: 8).stroke(ForestPalette.forest.opacity(0.22), lineWidth: 1))
+                .textFieldStyle(.roundedBorder)
+                .leafFont(.footnote)
         }
     }
 }

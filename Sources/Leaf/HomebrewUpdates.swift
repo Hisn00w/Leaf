@@ -381,7 +381,7 @@ struct HomebrewUpdatesView: View {
     @State private var showIgnored = false
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("Homebrew").font(.system(size: 13, weight: .medium))
+            Text("Homebrew").leafFont(.body, weight: .medium)
             Text(brewText("支持 Cask 与 Formula。Homebrew 可能自行刷新软件源；更新依赖也可能一同改变。Cask 检查包含自动更新应用与 latest 项，latest/HEAD 无法通过固定版本核验，因此不提供一键更新。", "Supports Casks and Formulae. Homebrew may refresh metadata and change dependencies. Cask checks include auto-updating apps and latest items; latest/HEAD have no fixed verifiable target and cannot be updated here."))
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
@@ -412,7 +412,7 @@ struct HomebrewUpdatesView: View {
                     Toggle("", isOn: Binding(get: { model.selected.contains(entry.id) }, set: { if $0 { model.selected.insert(entry.id) } else { model.selected.remove(entry.id) } }))
                         .labelsHidden().accessibilityLabel(entry.token).disabled(model.isBusy || model.isIgnored(entry) || !canUpgrade(entry))
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(entry.token + " · " + entry.kind.rawValue).font(.system(size: 13, weight: .medium))
+                        Text(entry.token + " · " + entry.kind.rawValue).leafFont(.body, weight: .medium)
                         Text(entry.installed.joined(separator: ", ") + " → " + entry.target).font(.caption.monospacedDigit())
                         if entry.pinned { Text(brewText("已固定版本，请先在 Homebrew 中决定是否解除固定。", "Pinned; decide in Homebrew whether to unpin first.")).font(.caption).foregroundStyle(.secondary) }
                         if !canUpgrade(entry) && !entry.pinned { Text(brewText("无固定可核验版本，请使用原应用或终端处理。", "No fixed verifiable target; use the original app or terminal.")).font(.caption).foregroundStyle(.secondary) }

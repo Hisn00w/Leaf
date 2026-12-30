@@ -186,22 +186,29 @@ static int read_rpm(const char key[4], int *rpm) {
 }
 
 static int read_temperature(const char key[4], double *temperature) {
-    FWValue value = {0};
-    if (read_value(key, &value) != KERN_SUCCESS || value.data_size > sizeof(value.bytes)) return 0;
     uint32_t float_type = four_character_code("flt ");
     uint32_t fixed_type = four_character_code("sp78");
-    double decoded = NAN;
-    if (value.data_type == float_type && value.data_size >= 4) {
-        float raw = 0;
-        memcpy(&raw, value.bytes, sizeof(raw));
-        decoded = raw;
-    } else if (value.data_type == fixed_type && value.data_size >= 2) {
-        int16_t raw = (int16_t)(((uint16_t)value.bytes[0] << 8) | value.bytes[1]);
-        decoded = (double)raw / 256.0;
+    for (int attempt = 0; attempt < 3; attempt++) {
+        FWValue value = {0};
+        int read_result = read_value(key, &value);
+        if (read_result != KERN_SUCCESS || value.data_size > sizeof(value.bytes)) {
+            usleep(1000);
+            continue;
+        }
+        double decoded = NAN;
+        if (value.data_type == float_type && value.data_size >= 4) {
+            float raw = 0;
+            memcpy(&raw, value.bytes, sizeof(raw));
+            decoded = raw;
+        } else if (value.data_type == fixed_type && value.data_size >= 2) {
+            int16_t raw = (int16_t)(((uint16_t)value.bytes[0] << 8) | value.bytes[1]);
+            decoded = (double)raw / 256.0;
+        }
+        if (!isfinite(decoded) || decoded < 10 || decoded > 120) return 0;
+        *temperature = decoded;
+        return 1;
     }
-    if (!isfinite(decoded) || decoded < 10 || decoded > 120) return 0;
-    *temperature = decoded;
-    return 1;
+    return 0;
 }
 
 static int average_temperature(const char (*keys)[4], size_t count, double *value) {    double total = 0;
@@ -215,6 +222,24 @@ static int average_temperature(const char (*keys)[4], size_t count, double *valu
     }
     if (samples == 0) return 0;
     *value = total / (double)samples;
+    return 1;
+}
+
+// Decodes a power rail reported in watts. Apple Silicon SMC publishes these as
+// "flt "; older Intel Macs use the same type for PSTR. Values outside
+// 0...1000 W are treated as unavailable instead of being shown as real data.
+static int read_power(const char key[4], double *watts) {
+    FWValue value = {0};
+    if (read_value(key, &value) != KERN_SUCCESS || value.data_size > sizeof(value.bytes)) return 0;
+    uint32_t float_type = four_character_code("flt ");
+    double decoded = NAN;
+    if (value.data_type == float_type && value.data_size >= 4) {
+        float raw = 0;
+        memcpy(&raw, value.bytes, sizeof(raw));
+        decoded = raw;
+    }
+    if (!isfinite(decoded) || decoded < 0 || decoded > 1000) return 0;
+    *watts = decoded;
     return 1;
 }
 
@@ -397,6 +422,8 @@ int fw_read_hardware_snapshot(FWHardwareSnapshot *snapshot) {
         sizeof(battery_keys) / sizeof(battery_keys[0]),
         &snapshot->battery_temperature
     );
+    snapshot->has_soc_power = read_power("PZC0", &snapshot->soc_power);
+    snapshot->has_system_power = read_power("PSTR", &snapshot->system_power);
 
     FWValue count_value = {0};
     if (read_value("FNum", &count_value) == KERN_SUCCESS && count_value.data_size > 0) {        int count = count_value.bytes[0];

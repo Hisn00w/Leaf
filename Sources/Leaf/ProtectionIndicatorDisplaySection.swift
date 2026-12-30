@@ -16,14 +16,13 @@ struct ProtectionIndicatorDisplaySection: View {
     }
 
     var body: some View {
-        let cardShape = RoundedRectangle(cornerRadius: 18, style: .continuous)
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 Text(tr("菜单栏权限指示器"))
-                    .font(.system(size: 16, weight: .semibold))
+                    .leafFont(.title2, weight: .semibold)
                     .foregroundStyle(ForestPalette.ink)
                 Text(tr("隐藏 macOS 27.3+ 菜单栏实时活动指示器与蓝点"))
-                    .font(.system(size: 11))
+                    .leafFont(.footnote)
                     .foregroundStyle(ForestPalette.secondaryInk)
             }
 
@@ -32,7 +31,7 @@ struct ProtectionIndicatorDisplaySection: View {
 
                 if !hider.isSupportedOS {
                     Text(tr("此功能仅适用于 macOS 27.3 及以上版本，用于隐藏系统与软件保护覆盖的实时活动和菜单栏蓝色权限图标。"))
-                        .font(.system(size: 11))
+                        .leafFont(.footnote)
                         .foregroundStyle(ForestPalette.secondaryInk)
                         .fixedSize(horizontal: false, vertical: true)
                 } else {
@@ -68,20 +67,20 @@ struct ProtectionIndicatorDisplaySection: View {
                         detectedClientsDisclosure
                     } else if hider.hasFullDiskAccess && hider.isPrivateAPIAvailable {
                         Text(tr("暂未检测到使用系统保护覆盖权限的应用。"))
-                            .font(.system(size: 11))
+                            .leafFont(.footnote)
                             .foregroundStyle(ForestPalette.secondaryInk)
                     }
 
                     if let error = hider.statusError {
                         Text(error)
-                            .font(.system(size: 11))
+                            .leafFont(.footnote)
                             .foregroundStyle(ForestPalette.clay)
                             .fixedSize(horizontal: false, vertical: true)
                     }
 
                     if let restoreMessage = hider.restoreMessage {
                         Text(restoreMessage)
-                            .font(.system(size: 11))
+                            .leafFont(.footnote)
                             .foregroundStyle(ForestPalette.secondaryInk)
                             .fixedSize(horizontal: false, vertical: true)
                     }
@@ -90,9 +89,7 @@ struct ProtectionIndicatorDisplaySection: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 15)
             .frame(maxWidth: .infinity, alignment: .leading)
-            .background(ForestPalette.card, in: cardShape)
-            .overlay(cardShape.strokeBorder(ForestPalette.border, lineWidth: 1))
-            .shadow(color: Color.black.opacity(0.03), radius: 5, x: 0, y: 2)
+            .leafCard(cornerRadius: 18)
         }
         .onAppear { hider.refreshStatus() }
         .onReceive(NotificationCenter.default.publisher(for: NSApplication.didBecomeActiveNotification)) { _ in
@@ -121,7 +118,7 @@ struct ProtectionIndicatorDisplaySection: View {
 
             VStack(alignment: .leading, spacing: 6) {
                 Text(tr("权限蓝点与实时活动（macOS 27.3+）"))
-                    .font(.system(size: 13, weight: .semibold))
+                    .leafFont(.body, weight: .semibold)
                     .foregroundStyle(ForestPalette.ink)
                 if hider.isSupportedOS {
                     HStack(spacing: 14) {
@@ -170,10 +167,10 @@ struct ProtectionIndicatorDisplaySection: View {
         return HStack(alignment: .center, spacing: 12) {
             VStack(alignment: .leading, spacing: 5) {
                 Text(title)
-                    .font(.system(size: 13, weight: .semibold))
+                    .leafFont(.body, weight: .semibold)
                     .foregroundStyle(ForestPalette.ink)
                 Text(detail)
-                    .font(.system(size: 10.5))
+                    .leafFont(.footnote)
                     .foregroundStyle(ForestPalette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -206,10 +203,10 @@ struct ProtectionIndicatorDisplaySection: View {
         if !hider.hasFullDiskAccess {
             HStack(spacing: 10) {
                 Image(systemName: "exclamationmark.triangle.fill")
-                    .font(.system(size: 12))
+                    .leafFont(.callout)
                     .foregroundStyle(ForestPalette.clay)
                 Text(tr("需要先授予「完全磁盘访问」权限，才能读写控制中心允许列表与实时活动配置。"))
-                    .font(.system(size: 11))
+                    .leafFont(.footnote)
                     .foregroundStyle(ForestPalette.clay)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
@@ -221,16 +218,16 @@ struct ProtectionIndicatorDisplaySection: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 10)
-            .background(ForestPalette.clay.opacity(0.08), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .leafCard(cornerRadius: 12, tint: ForestPalette.clay, tintOpacity: 0.08, showsBorder: false)
         }
 
         if !hider.isAccessibilityTrusted {
             HStack(spacing: 10) {
                 Image(systemName: "hand.raised.fill")
-                    .font(.system(size: 12))
+                    .leafFont(.callout)
                     .foregroundStyle(ForestPalette.secondaryInk)
                 Text(tr("推荐授予「辅助功能」权限，以便自动检测并在图标重新出现时即时移除。"))
-                    .font(.system(size: 11))
+                    .leafFont(.footnote)
                     .foregroundStyle(ForestPalette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 8)
@@ -242,7 +239,7 @@ struct ProtectionIndicatorDisplaySection: View {
             }
             .padding(.horizontal, 12)
             .padding(.vertical, 9)
-            .background(ForestPalette.forest.opacity(0.03), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+            .leafCard(cornerRadius: 12, tint: ForestPalette.forest, tintOpacity: 0.03, showsBorder: false)
         }
     }
 
@@ -253,16 +250,16 @@ struct ProtectionIndicatorDisplaySection: View {
                     HStack(spacing: 8) {
                         DetectedClientIcon(identifier: client.id)
                         Text(client.displayName)
-                            .font(.system(size: 12, weight: .medium))
+                            .leafFont(.callout, weight: .medium)
                             .foregroundStyle(ForestPalette.ink)
                         Text(client.id)
-                            .font(.system(size: 10, design: .monospaced))
+                            .leafFont(.caption, design: .monospaced)
                             .foregroundStyle(ForestPalette.secondaryInk)
                             .lineLimit(1)
                             .truncationMode(.middle)
                         Spacer(minLength: 8)
                         Text(client.isLiveActivityHidden ? tr("已隐藏") : tr("显示中"))
-                            .font(.system(size: 10, weight: .medium))
+                            .leafFont(.caption, weight: .medium)
                             .foregroundStyle(client.isLiveActivityHidden ? ForestPalette.forest : ForestPalette.secondaryInk)
                     }
                     .padding(.vertical, 2)
@@ -272,10 +269,10 @@ struct ProtectionIndicatorDisplaySection: View {
         } label: {
             HStack(spacing: 8) {
                 Text(tr("已检测到的高权限应用"))
-                    .font(.system(size: 12, weight: .medium))
+                    .leafFont(.callout, weight: .medium)
                     .foregroundStyle(ForestPalette.ink)
                 Text("\(hiddenClientsCount) / \(hider.detectedClients.count)")
-                    .font(.system(size: 11))
+                    .leafFont(.footnote)
                     .foregroundStyle(ForestPalette.secondaryInk)
                     .monospacedDigit()
             }
@@ -285,10 +282,10 @@ struct ProtectionIndicatorDisplaySection: View {
     private func statusPill(icon: String, color: Color, text: String) -> some View {
         HStack(spacing: 5) {
             Image(systemName: icon)
-                .font(.system(size: 11))
+                .leafFont(.footnote)
                 .foregroundStyle(color)
             Text(text)
-                .font(.system(size: 11))
+                .leafFont(.footnote)
                 .foregroundStyle(ForestPalette.secondaryInk)
         }
     }

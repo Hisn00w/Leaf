@@ -47,9 +47,9 @@ struct StatusProcessTable: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 4) {
-                    Text(tr("活动进程")).font(.system(size: 15, weight: .semibold))
+                    Text(tr("活动进程")).leafFont(.title3, weight: .semibold)
                     Text(String(format: tr("显示 %d / %d 项"), visible.count, filtered.count))
-                        .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                        .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                 }
                 Spacer()
                 TextField(tr("搜索进程名称或 PID"), text: $search).textFieldStyle(.roundedBorder)
@@ -75,7 +75,7 @@ struct StatusProcessTable: View {
                     Text("% CPU").frame(width: 76, alignment: .trailing)
                     Text("PID").frame(width: 64, alignment: .trailing)
                     Text(tr("操作")).frame(width: 92, alignment: .trailing)
-                }.font(.system(size: 11, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+                }.leafFont(.footnote, weight: .medium).foregroundStyle(ForestPalette.secondaryInk)
                     .padding(.horizontal, 14).padding(.vertical, 10)
                 Divider()
                 List {
@@ -83,7 +83,7 @@ struct StatusProcessTable: View {
                 }.listStyle(.plain).scrollContentBackground(.hidden)
                     .frame(height: CGFloat(max(1, min(visible.count, 12))) * 42 + 4)
                 if visible.isEmpty {
-                    Text(tr("没有匹配的可读取进程")).font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk).padding(14)
+                    Text(tr("没有匹配的可读取进程")).leafFont(.callout).foregroundStyle(ForestPalette.secondaryInk).padding(14)
                 }
             }.modifier(GlassCardSurface(cornerRadius: 16))
             HStack(alignment: .top) {
@@ -92,17 +92,17 @@ struct StatusProcessTable: View {
                 if let snapshotDate {
                     Text((frozen == nil ? tr("采样于") : tr("列表暂停于")) + " " + snapshotDate.formatted(date: .omitted, time: .standard))
                 }
-            }.font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+            }.leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
             if model.processSampleIsPartial {
                 Text(String(format: tr("最近采样可读取 %d / %d 个进程；退出或权限受限的进程可能未列出。"), model.processRecords.count, model.processDiscoveredCount))
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
             }
             if let message = model.processSampleError {
                 Label(tr("进程采样失败，列表保留上次结果。") + " " + message, systemImage: "exclamationmark.circle")
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.clay)
+                    .leafFont(.footnote).foregroundStyle(ForestPalette.clay)
             }
             if let message = model.processActionMessage {
-                Text(message).font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
+                Text(message).leafFont(.callout).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
             }
         }
         .sheet(item: $inspection) { ProcessDetailSheet(inspection: $0) }
@@ -117,11 +117,11 @@ struct StatusProcessTable: View {
     private func row(_ record: ProcessRecord) -> some View {
         HStack(spacing: 10) {
             ProcessIcon(pid: record.id, identity: record.identity)
-            Text(record.name).font(.system(size: 12, weight: .medium)).lineLimit(1).help(record.name)
+            Text(record.name).leafFont(.callout, weight: .medium).lineLimit(1).help(record.name)
                 .frame(maxWidth: .infinity, alignment: .leading)
-            Text(formattedMemory(record.memoryBytes)).font(.system(size: 12, design: .monospaced)).frame(width: 100, alignment: .trailing)
-            Text(CPUReadout.percentText(record.cpuPercent)).font(.system(size: 12, design: .monospaced)).frame(width: 76, alignment: .trailing)
-            Text(String(record.id)).font(.system(size: 11, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk).frame(width: 64, alignment: .trailing)
+            Text(formattedMemory(record.memoryBytes)).leafFont(.callout, design: .monospaced).frame(width: 100, alignment: .trailing)
+            Text(CPUReadout.percentText(record.cpuPercent)).leafFont(.callout, design: .monospaced).frame(width: 76, alignment: .trailing)
+            Text(String(record.id)).leafFont(.footnote, design: .monospaced).foregroundStyle(ForestPalette.secondaryInk).frame(width: 64, alignment: .trailing)
             HStack(spacing: 4) {
                 Button { togglePin(record) } label: {
                     Image(systemName: record.identity.map { pinned.contains($0) } == true ? "pin.fill" : "pin")
@@ -160,6 +160,7 @@ struct StatusProcessTable: View {
 struct ProcessStopButton: View {
     @EnvironmentObject private var model: LeafModel
     let record: ProcessRecord
+    var size: CGFloat = 28
     @State private var pending: ProcessInspection?
     @State private var error: String?
     private var stopping: Bool { record.identity.map { model.stoppingProcesses.contains($0) } ?? false }
@@ -201,7 +202,7 @@ struct ProcessStopButton: View {
             } catch { self.error = (error as? ProcessActionError)?.message ?? error.localizedDescription }
         } label: {
             Group { if stopping { ProgressView().controlSize(.mini) } else { Image(systemName: "xmark") } }
-                .font(.system(size: 10, weight: .semibold)).frame(width: 28, height: 28)
+                .leafFont(.caption, weight: .semibold).frame(width: size, height: size)
         }.buttonStyle(.plain)
             .disabled(stopping || !ProcessActions.mayOfferStop(record))
             .accessibilityLabel(tr("请求退出或结束") + " " + record.name)
@@ -227,7 +228,7 @@ private struct ProcessDetailSheet: View {
                 Spacer()
                 Button(tr("完成")) { dismiss() }.keyboardShortcut(.cancelAction)
             }
-            Text(ProcessActions.explanation(inspection.record)).font(.system(size: 13)).foregroundStyle(ForestPalette.secondaryInk)
+            Text(ProcessActions.explanation(inspection.record)).leafFont(.body).foregroundStyle(ForestPalette.secondaryInk)
             Grid(alignment: .leading, horizontalSpacing: 20, verticalSpacing: 12) {
                 GridRow { Text("PID"); Text(String(inspection.record.id)).textSelection(.enabled) }
                 GridRow { Text(tr("内存")); Text(formattedMemory(inspection.record.memoryBytes)) }
@@ -237,17 +238,17 @@ private struct ProcessDetailSheet: View {
                     GridRow { Text(tr("启动时间")); Text(Date(timeIntervalSince1970: Double(identity.startSeconds)).formatted()).textSelection(.enabled) }
                 }
                 GridRow { Text(tr("应用标识")); Text(inspection.bundleID ?? tr("未确认")).textSelection(.enabled) }
-            }.font(.system(size: 12))
+            }.leafFont(.callout)
             if let executable = inspection.executableURL {
-                Text(tr("可执行文件")).font(.system(size: 12, weight: .medium))
-                Text(executable.path).font(.system(size: 12, design: .monospaced)).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
+                Text(tr("可执行文件")).leafFont(.callout, weight: .medium)
+                Text(executable.path).leafFont(.callout, design: .monospaced).textSelection(.enabled).fixedSize(horizontal: false, vertical: true)
                 HStack {
                     Button(tr("复制路径")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(executable.path, forType: .string) }
                     Button(tr("在访达中显示")) { NSWorkspace.shared.activateFileViewerSelecting([executable]) }
                 }
-            } else { Text(tr("无法确认进程的可执行文件，已保留。")).font(.system(size: 12)) }
+            } else { Text(tr("无法确认进程的可执行文件，已保留。")).leafFont(.callout) }
             Text(tr("这里显示打开详情时的采样值；不将内存占用或 CPU 比例当作实际耗电。"))
-                .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
         }.padding(24).frame(width: 580, alignment: .leading)
     }
 }

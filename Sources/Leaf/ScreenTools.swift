@@ -139,7 +139,7 @@ private struct ScreenUtilityOverlay: View {
                     .padding(.vertical, 7)
                     .background(.white.opacity(0.14), in: Capsule())
             }
-            .font(.system(size: 13, weight: .medium))
+            .leafFont(.body, weight: .medium)
             .foregroundStyle(.white)
             .padding(.horizontal, 18)
             .padding(.vertical, 12)

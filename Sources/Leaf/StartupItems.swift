@@ -292,7 +292,7 @@ struct StartupItemsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
-                Label(t("启动项", "Startup items"), systemImage: "power").font(.system(size: 15, weight: .semibold))
+                Label(t("启动项", "Startup items"), systemImage: "power").leafFont(.title3, weight: .semibold)
                 Spacer()
                 Button { Task { await model.scan() } } label: {
                     Label(model.busy ? t("正在读取…", "Reading…") : t("读取启动项", "Read startup items"), systemImage: "arrow.clockwise")
@@ -318,7 +318,7 @@ struct StartupItemsView: View {
                 List {
                     ForEach(filtered) { item in row(item).listRowBackground(Color.clear) }
                 }.listStyle(.plain).buttonStyle(.borderless).scrollContentBackground(.hidden).frame(height: 340)
-                .overlay { if filtered.isEmpty { Text(t("没有匹配的启动项", "No matching startup items")).font(.system(size: 13)).foregroundStyle(ForestPalette.secondaryInk) } }
+                .overlay { if filtered.isEmpty { Text(t("没有匹配的启动项", "No matching startup items")).leafFont(.body).foregroundStyle(ForestPalette.secondaryInk) } }
             } else {
                 Text(t("点击读取后显示清单，不会自动改动启动项。", "Read the inventory to begin. Reading does not change startup items.")).font(.caption).padding(.vertical, 16)
             }
@@ -353,8 +353,8 @@ struct StartupItemsView: View {
         HStack(alignment: .top, spacing: 10) {
             Image(systemName: item.kind == .embedded ? "app.badge" : "leaf").foregroundStyle(ForestPalette.moss).padding(.top, 2)
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.label).font(.system(size: 13, weight: .medium)).textSelection(.enabled)
-                Text(item.url.path).font(.system(size: 10, design: .monospaced)).lineLimit(1).truncationMode(.middle).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
+                Text(item.label).leafFont(.body, weight: .medium).textSelection(.enabled)
+                Text(item.url.path).leafFont(.caption, design: .monospaced).lineLimit(1).truncationMode(.middle).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
                 Text(status(item)).font(.caption2).foregroundStyle(ForestPalette.secondaryInk)
                 if let executable = item.executable { Text(executable).font(.caption2).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle) }
             }

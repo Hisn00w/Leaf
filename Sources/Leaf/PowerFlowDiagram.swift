@@ -67,13 +67,13 @@ struct PowerFlowDiagram: View {
                 }
                 ForEach(layout.labels) { label in
                     Text(label.text)
-                        .font(.system(size: 11, weight: .semibold, design: .rounded))
+                        .leafFont(.footnote, weight: .semibold, design: .rounded)
                         .monospacedDigit()
                         .contentTransition(.numericText())
                         .foregroundStyle(ForestPalette.ink)
                         .padding(.horizontal, 5)
                         .padding(.vertical, 2)
-                        .background(ForestPalette.menuCard, in: Capsule())
+                        .background(Color.primary.opacity(0.08), in: Capsule())
                         .position(label.point)
                 }
             }
@@ -84,7 +84,7 @@ struct PowerFlowDiagram: View {
         .overlay {
             if !amounts.hasFlow {
                 Text(tr("暂无功率流动"))
-                    .font(.system(size: 10))
+                    .leafFont(.caption)
                     .foregroundStyle(ForestPalette.secondaryInk)
             }
         }
@@ -179,11 +179,11 @@ private struct FlowNode: View {
     var body: some View {
         VStack(spacing: 4) {
             Image(systemName: spec.symbol)
-                .font(.system(size: spec.frame.height > 40 ? 17 : 13, weight: .medium))
+                .leafFont(spec.frame.height > 40 ? .title2 : .body, weight: .medium)
                 .foregroundStyle(spec.tint)
             if let caption = spec.caption {
                 Text(caption)
-                    .font(.system(size: 9, weight: .semibold, design: .rounded))
+                    .leafFont(.micro, weight: .semibold, design: .rounded)
                     .monospacedDigit()
                     .contentTransition(.numericText())
                     .foregroundStyle(ForestPalette.secondaryInk)

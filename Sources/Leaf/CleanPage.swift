@@ -57,8 +57,8 @@ struct CleanPage: View {
                 .disabled(busy)
             }
             VStack(alignment: .leading, spacing: 6) {
-                Text(tr("清理")).font(.system(size: 24, weight: .semibold))
-                Text(tr("先看清，再轻轻整理。")).font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
+                Text(tr("清理")).leafFont(.pageTitle, weight: .semibold)
+                Text(tr("先看清，再轻轻整理。")).leafFont(.callout).foregroundStyle(ForestPalette.secondaryInk)
             }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -88,9 +88,9 @@ struct CleanPage: View {
             if !model.cacheScanIssues.isEmpty {
                 DisclosureGroup(tr("部分范围未纳入本次清理")) {
                     ForEach(Array(model.cacheScanIssues.enumerated()), id: \.offset) { _, issue in
-                        Text(localizedCacheScanIssue(issue)).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
+                        Text(localizedCacheScanIssue(issue)).leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
                     }
-                }.font(.system(size: 11))
+                }.leafFont(.footnote)
             }
 
             if model.hasScannedCaches && !model.cleanCandidates.isEmpty { inventory }
@@ -112,9 +112,9 @@ struct CleanPage: View {
             CleaningLeafIllustration(isWorking: model.isScanningCaches, cleaning: model.isCleaningCaches)
                 .frame(width: 240, height: 160).accessibilityHidden(true)
             Text(model.isScanningCaches ? tr("正在查看每片叶子…") : tr("从一簇叶子开始"))
-                .font(.system(size: 20, weight: .medium))
+                .leafFont(.heading, weight: .medium)
             Text(model.cleanMessage ?? tr("扫描缓存与日志，先审阅，再决定如何整理。"))
-                .font(.system(size: 13)).foregroundStyle(ForestPalette.secondaryInk)
+                .leafFont(.body).foregroundStyle(ForestPalette.secondaryInk)
                 .multilineTextAlignment(.center).frame(maxWidth: 440)
             if model.isScanningCaches {
                 HStack(spacing: 13) {
@@ -133,18 +133,18 @@ struct CleanPage: View {
             if model.hasScannedCaches {
                 HStack(spacing: 16) {
                     Image(systemName: "leaf.fill")
-                        .font(.system(size: 20, weight: .medium))
+                        .leafFont(.heading, weight: .medium)
                         .foregroundStyle(ForestPalette.moss)
                         .frame(width: 46, height: 46)
                         .background(ForestPalette.moss.opacity(0.12), in: RoundedRectangle(cornerRadius: 14))
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 4) {
                         Text(model.isScanningCaches ? tr("正在查看每片叶子…") : model.isCleaningCaches ? tr("正在整理叶片") : tr("扫描结果"))
-                            .font(.system(size: 11, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+                            .leafFont(.footnote, weight: .medium).foregroundStyle(ForestPalette.secondaryInk)
                         Text(model.isScanningCaches || model.isCleaningCaches ? (model.cleanMessage ?? formattedBytes(totalBytes)) : formattedBytes(totalBytes))
-                            .font(.system(size: 23, weight: .semibold, design: .rounded)).monospacedDigit()
+                            .leafFont(.pageTitle, weight: .semibold, design: .rounded).monospacedDigit()
                         Text(model.isScanningCaches ? (model.cleanMessage ?? tr("扫描 → 审阅 → 整理")) : String(format: tr("%d 项"), model.cleanCandidates.count))
-                            .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
+                            .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
                     }
                     Spacer(minLength: 14)
                     VStack(alignment: .trailing, spacing: 8) {
@@ -159,11 +159,11 @@ struct CleanPage: View {
                         if model.isCleaningCaches {
                             HStack(spacing: 7) {
                                 ProgressView(value: Double(model.cacheCleanupCompleted), total: Double(max(1, model.cacheCleanupTotal))).frame(width: 100)
-                                Text("\(model.cacheCleanupCompleted) / \(model.cacheCleanupTotal)").font(.system(size: 10)).monospacedDigit()
+                                Text("\(model.cacheCleanupCompleted) / \(model.cacheCleanupTotal)").leafFont(.caption).monospacedDigit()
                             }
                         } else if !model.isScanningCaches {
                             Text(recommendedCount > 0 ? tr("已默认勾选可重建缓存，可自行调整。") : tr("暂无可推荐的未占用缓存，可逐项审阅后选择。"))
-                                .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk).multilineTextAlignment(.trailing)
+                                .leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk).multilineTextAlignment(.trailing)
                         }
                     }
                 }
@@ -174,13 +174,13 @@ struct CleanPage: View {
                         .frame(width: 100, height: 66).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 7) {
                         Text(model.isScanningCaches ? tr("正在查看每片叶子…") : model.isCleaningCaches ? tr("正在整理叶片") : tr("给空间，留一点余地。"))
-                            .font(.system(size: 19, weight: .medium))
+                            .leafFont(.heading, weight: .medium)
                         Text(busy ? (model.cleanMessage ?? tr("正在整理叶片")) : tr("扫描 → 审阅 → 整理"))
-                            .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
+                            .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
                         if model.isCleaningCaches {
                             HStack(spacing: 10) {
                                 ProgressView(value: Double(model.cacheCleanupCompleted), total: Double(max(1, model.cacheCleanupTotal))).frame(maxWidth: 230)
-                                Text("\(model.cacheCleanupCompleted) / \(model.cacheCleanupTotal)").font(.system(size: 11)).monospacedDigit()
+                                Text("\(model.cacheCleanupCompleted) / \(model.cacheCleanupTotal)").leafFont(.footnote).monospacedDigit()
                             }
                         }
                     }
@@ -202,15 +202,15 @@ struct CleanPage: View {
         VStack(spacing: 0) {
             HStack(spacing: 14) {
                 TextField(tr("搜索缓存名称或路径"), text: $query).textFieldStyle(.roundedBorder).accessibilityLabel(tr("搜索缓存名称或路径"))
-                Text(String(format: tr("%d 项"), visible.count)).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).monospacedDigit()
+                Text(String(format: tr("%d 项"), visible.count)).leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk).monospacedDigit()
                 Button { model.refreshCacheApplicationState() } label: { Image(systemName: "arrow.clockwise").frame(width: 28, height: 28) }
                     .buttonStyle(.plain).help(tr("刷新占用状态")).accessibilityLabel(tr("刷新占用状态"))
             }.padding(14).disabled(busy)
             Divider()
             HStack(spacing: 14) {
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(formattedBytes(selectedBytes)).font(.system(size: 15, weight: .semibold, design: .rounded)).monospacedDigit()
-                    Text(String(format: tr("已选 %d 项"), model.selectedCleanItems.count)).font(.system(size: 10, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+                    Text(formattedBytes(selectedBytes)).leafFont(.title3, weight: .semibold, design: .rounded).monospacedDigit()
+                    Text(String(format: tr("已选 %d 项"), model.selectedCleanItems.count)).leafFont(.caption, weight: .medium).foregroundStyle(ForestPalette.secondaryInk)
                 }
                 Button(tr("选择推荐项")) { model.selectRecommendedCaches() }
                     .buttonStyle(SecondaryButtonStyle()).disabled(recommendedCount == 0)
@@ -219,11 +219,11 @@ struct CleanPage: View {
                     Button(tr("全不选")) { model.selectedCleanItems = [] }
                 }.menuStyle(.borderlessButton).fixedSize()
                 Spacer()
-                Text(tr("移入废纸篓后仍占用空间")).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                Text(tr("移入废纸篓后仍占用空间")).leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
                 Button(tr("清理所选缓存")) { confirm = true }.buttonStyle(PrimaryButtonStyle()).disabled(model.selectedCleanItems.isEmpty)
             }
             .padding(.horizontal, 12).padding(.vertical, 8)
-            .background(ForestPalette.fog.opacity(0.30), in: RoundedRectangle(cornerRadius: 12))
+            .leafCard(cornerRadius: 12, showsBorder: false)
             .padding(.horizontal, 10).padding(.vertical, 8)
             .disabled(busy)
             Divider()
@@ -240,7 +240,7 @@ struct CleanPage: View {
                         candidateRow(candidate).listRowBackground(model.selectedCleanItems.contains(candidate.url) ? ForestPalette.forest.opacity(0.07) : .clear)
                     }
                 }.listStyle(.plain).buttonStyle(.borderless).scrollContentBackground(.hidden).frame(height: 340)
-                    .overlay { if visible.isEmpty { Text(tr("没有匹配的缓存")).font(.system(size: 13)).foregroundStyle(ForestPalette.secondaryInk) } }
+                    .overlay { if visible.isEmpty { Text(tr("没有匹配的缓存")).leafFont(.body).foregroundStyle(ForestPalette.secondaryInk) } }
             }
         }.leafPanel()
     }
@@ -250,13 +250,13 @@ struct CleanPage: View {
         return Button { category = value } label: {
             HStack(spacing: 8) {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(value.map { tr($0) } ?? tr("全部")).font(.system(size: 12, weight: category == value ? .medium : .regular)).lineLimit(1)
-                    Text(formattedBytes(sum(entries))).font(.system(size: 10)).monospacedDigit().foregroundStyle(ForestPalette.secondaryInk)
+                    Text(value.map { tr($0) } ?? tr("全部")).leafFont(.callout, weight: category == value ? .medium : .regular).lineLimit(1)
+                    Text(formattedBytes(sum(entries))).leafFont(.caption).monospacedDigit().foregroundStyle(ForestPalette.secondaryInk)
                 }
                 Spacer(minLength: 0)
-                Text("\(entries.count)").font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                Text("\(entries.count)").leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
             }.padding(.horizontal, 10).padding(.vertical, 10).contentShape(Rectangle())
-                .background(category == value ? ForestPalette.card : .clear, in: RoundedRectangle(cornerRadius: 9))
+                .background(category == value ? Color.primary.opacity(0.10) : .clear, in: RoundedRectangle(cornerRadius: 9))
         }.buttonStyle(.plain).accessibilityAddTraits(category == value ? [.isSelected] : [])
             .contextMenu {
                 if let value { Button(tr("不再清理此分类")) { model.excludeCleanCategory(value) }.disabled(busy) }
@@ -269,15 +269,15 @@ struct CleanPage: View {
         return HStack(spacing: 12) {
             Toggle(title, isOn: Binding(get: { model.selectedCleanItems.contains(candidate.url) }, set: { _ in model.toggleCleanItem(candidate) }))
                 .labelsHidden().toggleStyle(.checkbox).accessibilityLabel(title).disabled(busy || !candidate.canClean)
-            Image(systemName: candidate.canClean ? "leaf" : "lock").font(.system(size: 17, weight: .light))
+            Image(systemName: candidate.canClean ? "leaf" : "lock").leafFont(.title2, weight: .light)
                 .foregroundStyle(candidate.isInUse ? ForestPalette.clay : ForestPalette.moss).frame(width: 24).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 5) {
-                Text(title).font(.system(size: 13, weight: .medium)).lineLimit(1)
-                Text(candidate.url.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
-                if !notes.isEmpty { Text(notes).font(.system(size: 10)).foregroundStyle(candidate.isInUse || candidate.scanIssue != nil ? ForestPalette.clay : ForestPalette.secondaryInk).lineLimit(2).help(notes) }
+                Text(title).leafFont(.body, weight: .medium).lineLimit(1)
+                Text(candidate.url.path.replacingOccurrences(of: NSHomeDirectory(), with: "~")).leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
+                if !notes.isEmpty { Text(notes).leafFont(.caption).foregroundStyle(candidate.isInUse || candidate.scanIssue != nil ? ForestPalette.clay : ForestPalette.secondaryInk).lineLimit(2).help(notes) }
             }
             Spacer(minLength: 10)
-            Text(formattedBytes(candidate.size)).font(.system(size: 11)).monospacedDigit().foregroundStyle(ForestPalette.secondaryInk)
+            Text(formattedBytes(candidate.size)).leafFont(.footnote).monospacedDigit().foregroundStyle(ForestPalette.secondaryInk)
         }.padding(.vertical, 11).help(candidate.url.path)
         .contextMenu {
             Button(tr("在 Finder 中显示")) { NSWorkspace.shared.activateFileViewerSelecting([candidate.url]) }

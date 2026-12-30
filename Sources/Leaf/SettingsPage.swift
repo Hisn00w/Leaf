@@ -35,7 +35,6 @@ private enum LeafSettingsCategory: String, CaseIterable, Identifiable {
 }
 
 struct SettingsPage: View {
-    @EnvironmentObject private var model: LeafModel
     @ObservedObject private var language = LanguageStore.shared
     @StateObject private var preferences = ApplicationPreferencesController()
     @ObservedObject private var updater = LeafUpdater.shared
@@ -44,7 +43,8 @@ struct SettingsPage: View {
     @AppStorage("leaf.menuBarOnly") private var menuBarOnly = false
     @AppStorage("showMenuBarItem") private var showMenuBarItem = true
     @AppStorage("showMenuBarMetrics") private var showMenuBarMetrics = true
-    @AppStorage("leaf.appearance") private var appearanceRaw = AppAppearanceMode.dark.rawValue
+    @AppStorage("leaf.appearance") private var appearanceRaw = AppAppearanceMode.defaultMode.rawValue
+    @AppStorage(AppAppearanceMode.autoDarkStorageKey) private var autoDarkRaw = AppAppearanceMode.graphite.rawValue
     @AppStorage("menu.showProcessor") private var showMenuProcessor = true
     @AppStorage("menu.showMemory") private var showMenuMemory = true
     @AppStorage("menu.showDisk") private var showMenuDisk = true
@@ -59,12 +59,12 @@ struct SettingsPage: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 24) {
-            Text(tr("设置")).font(.system(size: 24, weight: .semibold))
+            Text(tr("设置")).leafFont(.pageTitle, weight: .semibold)
             HStack(alignment: .top, spacing: 32) {
-                sidebar.frame(width: 170)
+                sidebar
                 VStack(alignment: .leading, spacing: 7) {
-                    Text(category.title).font(.system(size: 20, weight: .medium))
-                    Text(category.detail).font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
+                    Text(category.title).leafFont(.heading, weight: .medium)
+                    Text(category.detail).leafFont(.callout).foregroundStyle(ForestPalette.secondaryInk)
                     Form {
                         switch category {
                         case .general: generalSettings
@@ -97,14 +97,37 @@ struct SettingsPage: View {
             ForEach(LeafSettingsCategory.allCases) { item in
                 Button { category = item } label: {
                     Label(item.title, systemImage: item.symbol)
-                        .font(.system(size: 13, weight: category == item ? .medium : .regular))
+                        .leafFont(.body, weight: category == item ? .medium : .regular)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 13).padding(.vertical, 12)
-                        .background(category == item ? ForestPalette.card : .clear, in: RoundedRectangle(cornerRadius: 10))
-                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(category == item ? ForestPalette.border : .clear, lineWidth: 1))
+                        .background {
+                            if category == item {
+                                if #available(macOS 26.0, *) {
+                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        .fill(Color.primary.opacity(0.12))
+                                } else {
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .fill(ForestPalette.card)
+                                }
+                            }
+                        }
+                        .overlay {
+                            if category == item {
+                                if #available(macOS 26.0, *) {
+                                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                                        .strokeBorder(Color.primary.opacity(0.10), lineWidth: 0.5)
+                                } else {
+                                    RoundedRectangle(cornerRadius: 10, style: .continuous)
+                                        .stroke(ForestPalette.border, lineWidth: 1)
+                                }
+                            }
+                        }
                         .contentShape(Rectangle())
                 }.buttonStyle(.plain).accessibilityAddTraits(category == item ? [.isSelected] : [])
             }
         }
+        .padding(6)
+        .frame(width: 170)
+        .modifier(SettingsSidebarSurface())
     }
 
     private var generalSettings: some View {
@@ -123,17 +146,26 @@ struct SettingsPage: View {
                 Picker(tr("外观"), selection: $appearanceRaw) {
                     Text(tr("跟随系统")).tag(AppAppearanceMode.system.rawValue)
                     Text(tr("林间晨曦")).tag(AppAppearanceMode.light.rawValue)
+                    Text(tr("月夜松林")).tag(AppAppearanceMode.graphite.rawValue)
                     Text(tr("绿野仙踪")).tag(AppAppearanceMode.dark.rawValue)
                 }
                 .pickerStyle(.segmented)
                 .accessibilityLabel(tr("应用外观"))
+                if appearanceRaw == AppAppearanceMode.system.rawValue {
+                    Picker(tr("深色时"), selection: $autoDarkRaw) {
+                        Text(tr("月夜松林")).tag(AppAppearanceMode.graphite.rawValue)
+                        Text(tr("绿野仙踪")).tag(AppAppearanceMode.dark.rawValue)
+                    }
+                    .pickerStyle(.segmented)
+                    .accessibilityLabel(tr("深色时"))
+                }
                 Toggle(isOn: Binding(get: { preferences.loginStatus == .enabled }, set: preferences.setLoginEnabled)) {
                     rowLabel(tr("登录时打开 Leaf"), tr("在登录 Mac 后自动启动。"))
                 }.toggleStyle(.switch).controlSize(.small).accessibilityLabel(tr("登录时打开 Leaf"))
                 if preferences.loginStatus == .requiresApproval {
                     Button(tr("在系统设置中批准")) { SMAppService.openSystemSettingsLoginItems() }
                 }
-                if let message = preferences.loginMessage { Text(message).font(.system(size: 11)).foregroundStyle(ForestPalette.clay).textSelection(.enabled) }
+                if let message = preferences.loginMessage { Text(message).leafFont(.footnote).foregroundStyle(ForestPalette.clay).textSelection(.enabled) }
             }
             Section {
                 menuBarOnlyToggle
@@ -148,10 +180,9 @@ struct SettingsPage: View {
     private var menuBarOnlyToggle: some View {
         Toggle(isOn: Binding(get: { menuBarOnly }, set: { enabled in
             menuBarOnly = enabled
-            if enabled { showMenuBarItem = true }
             MenuBarOnlyController.shared.apply(enabled)
         })) {
-            rowLabel(tr("仅菜单栏运行"), tr("隐藏 Dock 图标和主窗口；可从菜单栏卡片打开主窗口。"))
+            rowLabel(tr("仅菜单栏运行"), tr("隐藏 Dock 图标和主窗口；可从菜单栏面板打开主窗口。"))
         }
         .toggleStyle(.switch).controlSize(.small)
         .accessibilityLabel(tr("仅菜单栏运行"))
@@ -159,12 +190,11 @@ struct SettingsPage: View {
 
     private var menuBarVisibilityToggle: some View {
         Toggle(isOn: $showMenuBarItem) {
-            rowLabel(tr("显示菜单栏图标"), tr("随时打开状态面板和常用工具。"))
+            rowLabel(tr("显示 Leaf 叶子图标"), tr("在监控图标旁显示 Leaf 叶子图标；两者都关闭时仍会保留叶子图标入口。"))
         }
         .toggleStyle(.switch)
         .controlSize(.small)
-        .accessibilityLabel(tr("显示菜单栏图标"))
-        .disabled(menuBarOnly)
+        .accessibilityLabel(tr("显示 Leaf 叶子图标"))
     }
 
     private var menuSettings: some View {
@@ -174,11 +204,13 @@ struct SettingsPage: View {
                 menuBarVisibilityToggle
                 Toggle(isOn: $showMenuBarMetrics) {
                     rowLabel(tr("菜单栏显示实时指标"), tr("允许从菜单栏快速查看 CPU、内存、磁盘和网络"))
-                }.toggleStyle(.switch).controlSize(.small).disabled(!showMenuBarItem).accessibilityLabel(tr("菜单栏显示实时指标"))
+                }.toggleStyle(.switch).controlSize(.small).accessibilityLabel(tr("菜单栏显示实时指标"))
             }
+            StatusBarSettingsSection()
+            MenuToolsSettingsSection()
             Section(tr("状态卡片内容")) {
                 Text(tr("选择在菜单栏面板中显示的信息。"))
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                 Toggle(tr("处理器与显卡"), isOn: $showMenuProcessor)
                 Toggle(tr("内存"), isOn: $showMenuMemory)
                 Toggle(tr("磁盘空间"), isOn: $showMenuDisk)
@@ -188,13 +220,11 @@ struct SettingsPage: View {
                     rowLabel(tr("外设电量"), tr("在菜单栏面板中以圆环显示外接鼠标与键盘的电量。"))
                 }
                 Toggle(tr("分辨率与 HiDPI 模式"), isOn: $showMenuDisplay)
-                if model.shouldShowFanControls {
-                    Toggle(tr("风扇控制"), isOn: $showMenuFan)
-                }
+                SettingsFanMenuToggle(isOn: $showMenuFan)
                 Toggle(tr("高占用进程"), isOn: $showMenuProcesses)
             }
             .toggleStyle(.switch).controlSize(.small)
-            .disabled(!showMenuBarItem || !showMenuBarMetrics)
+            .disabled(!showMenuBarMetrics)
         }
     }
 
@@ -209,13 +239,7 @@ struct SettingsPage: View {
                     Text(tr("手动退出")).tag(0)
                 } label: { rowLabel(tr("清洁屏幕时长"), tr("按 Esc 或等待计时结束即可退出。")) }.pickerStyle(.menu).accessibilityLabel(tr("清洁屏幕时长"))
             }
-            if model.shouldShowFanControls {
-                Section(tr("风扇定时")) {
-                    Text(tr("手动调速开始后，经过设定的分钟数就交还给系统。"))
-                        .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
-                    FanRestoreControl()
-                }
-            }
+            SettingsFanTimerSection()
             Section(tr("常用工具")) { SystemToolControls() }
         }
     }
@@ -227,45 +251,21 @@ struct SettingsPage: View {
                 if !preferences.accessibilityAllowed {
                     VStack(alignment: .leading, spacing: 10) {
                         Text(tr("若系统开关已打开：更新开发版后，旧授权可能不再匹配。请在系统设置中移除旧 Leaf 条目，再添加当前应用；必要时退出并重新打开 Leaf。"))
-                            .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                            .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                             .fixedSize(horizontal: false, vertical: true)
                         HStack {
                             Button(tr("重新请求授权")) { preferences.requestAccessibility() }
                             Button(tr("显示当前应用")) { preferences.revealCurrentApplication() }
                             Button(tr("重新检查")) { preferences.refreshAccessibility() }
-                        }.font(.system(size: 11))
+                        }.leafFont(.footnote)
                     }.padding(.vertical, 4)
                 }
                 permissionRow(tr("完全磁盘访问"), detail: tr("用于读取受保护目录。"), status: tr("由系统管理"), pane: "Privacy_AllFiles")
                 Text(tr("磁盘访问范围由扫描结果反映；不会将部分可读误报为完全授权。"))
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
             }
-            Section {
-                HStack { rowLabel(tr("保护系统路径"), tr("系统保护规则始终生效。")); Spacer(); Label(tr("已启用"), systemImage: "lock.shield").font(.system(size: 11)).foregroundStyle(ForestPalette.forest) }
-                DisclosureGroup {
-                    exclusions
-                } label: {
-                    HStack { Text(tr("清理排除项")); Spacer(); Text("\(model.excludedCleanPaths.count + model.excludedCleanCategories.count)").foregroundStyle(ForestPalette.secondaryInk).monospacedDigit() }
-                }
-            }
+            SettingsCleanExclusionSection()
         }
-    }
-
-    private var exclusions: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(tr("移除排除规则后，重新扫描即可恢复显示。"))
-                .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
-            if model.excludedCleanPaths.isEmpty && model.excludedCleanCategories.isEmpty {
-                Text(tr("暂无排除项，可在清理结果中右键添加。"))
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
-            }
-            ForEach(model.excludedCleanCategories.sorted(), id: \.self) { value in
-                HStack { Text(tr(value)).font(.system(size: 12)); Spacer(); Button(tr("恢复扫描")) { model.restoreCleanExclusion(category: value) } }
-            }
-            ForEach(model.excludedCleanPaths.sorted(), id: \.self) { value in
-                HStack { Text(value).font(.system(size: 11, design: .monospaced)).lineLimit(2).truncationMode(.middle); Spacer(); Button(tr("恢复扫描")) { model.restoreCleanExclusion(path: value) } }
-            }
-        }.padding(.vertical, 10).disabled(model.isCleaningCaches)
     }
 
     private var aboutSettings: some View {
@@ -274,10 +274,10 @@ struct SettingsPage: View {
                 HStack(spacing: 18) {
                     Image(nsImage: NSApp.applicationIconImage).resizable().interpolation(.high).frame(width: 64, height: 64).accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 5) {
-                        Text("Leaf").font(.system(size: 22, weight: .medium))
-                        Text(tr("叶片主题的 Mac 维护工具。")).font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
+                        Text("Leaf").leafFont(.pageTitle, weight: .medium)
+                        Text(tr("叶片主题的 Mac 维护工具。")).leafFont(.callout).foregroundStyle(ForestPalette.secondaryInk)
                         Text((Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0.1.0") + " (" + (Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "1") + ")")
-                            .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                            .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                     }
                 }.padding(.vertical, 10)
             }
@@ -293,27 +293,39 @@ struct SettingsPage: View {
                     Button(tr("检查 Leaf 更新…")) { updater.check() }.disabled(!updater.canCheck)
                 }
             }.disabled(Bundle.main.object(forInfoDictionaryKey: "SUPublicEDKey") == nil)
-            Section(tr("诊断")) {
-                HStack { rowLabel(tr("本机诊断报告"), tr("用于排查系统指标和功能状态。")); Spacer(); Button(tr("导出…")) { preferences.exportDiagnostics(model: model) }.disabled(preferences.exporting) }
-                Text(tr("报告只含系统版本、指标和功能状态，不含会话、文件清单或进程名称。"))
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
-                if let message = preferences.exportMessage { Text(message).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled) }
-            }
+            SettingsDiagnosticsSection()
         }
     }
 
     private func rowLabel(_ title: String, _ detail: String) -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Text(title).font(.system(size: 13, weight: .medium))
-            Text(detail).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).fixedSize(horizontal: false, vertical: true)
+            Text(title).leafFont(.body, weight: .medium)
+            Text(detail).leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk).fixedSize(horizontal: false, vertical: true)
         }.padding(.vertical, 4)
     }
     private func permissionRow(_ title: String, detail: String, status: String, pane: String) -> some View {
         HStack(spacing: 15) {
             rowLabel(title, detail)
             Spacer()
-            Text(status).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+            Text(status).leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
             Button(tr("打开设置")) { preferences.openSettings(pane) }
+        }
+    }
+}
+
+/// The settings sidebar is part of the functional layer: a floating glass
+/// column on macOS 26+, with the palette card fallback on earlier systems.
+private struct SettingsSidebarSurface: ViewModifier {
+    func body(content: Content) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 22, style: .continuous)
+        if #available(macOS 26.0, *) {
+            content
+                .glassEffect(.regular, in: shape)
+                .overlay(shape.strokeBorder(ForestPalette.border.opacity(0.5), lineWidth: 0.5))
+        } else {
+            content
+                .background(ForestPalette.card.opacity(0.85), in: shape)
+                .overlay(shape.strokeBorder(ForestPalette.border, lineWidth: 0.5))
         }
     }
 }

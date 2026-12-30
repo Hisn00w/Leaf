@@ -12,16 +12,16 @@ struct ForestHero: View {
             ForestHeroLandscape().clipShape(RoundedRectangle(cornerRadius: 22))
             VStack(alignment: .leading, spacing: 10) {
                 HStack(spacing: 8) {
-                    Image(systemName: symbol).font(.system(size: 12, weight: .semibold))
-                    Text(eyebrow).font(.system(size: 10, weight: .semibold))
+                    Image(systemName: symbol).leafFont(.callout, weight: .semibold)
+                    Text(eyebrow).leafFont(.caption, weight: .semibold)
                 }
                 .foregroundStyle(Color.white.opacity(0.82))
                 Text(title)
-                    .font(.system(size: 25, weight: .semibold, design: .rounded))
+                    .leafFont(.pageTitle, weight: .semibold, design: .rounded)
                     .foregroundStyle(.white)
                     .fixedSize(horizontal: false, vertical: true)
                 Text(detail)
-                    .font(.system(size: 11))
+                    .leafFont(.footnote)
                     .foregroundStyle(Color.white.opacity(0.76))
                     .lineSpacing(3)
                     .frame(maxWidth: 480, alignment: .leading)
@@ -84,21 +84,64 @@ private struct ForestHeroLandscape: View {
 struct GlassCardSurface: ViewModifier {
     var cornerRadius: CGFloat = 14
     var tint: Color?
-    var usesGlass: Bool = true
+
+    func body(content: Content) -> some View {
+        content.leafCard(cornerRadius: cornerRadius, tint: tint, tintOpacity: tint == nil ? 0.34 : 0.22)
+    }
+}
+
+/// Content-layer card surface. Standard materials carry the depth and adapt
+/// to light/dark, Reduce Transparency and Increase Contrast; the palette tint
+/// only keeps the forest/moonlit identity. Liquid Glass is never used here.
+struct LeafCardSurface: ViewModifier {
+    var cornerRadius: CGFloat = 14
+    var tint: Color?
+    var tintOpacity: CGFloat = 0.30
+    var showsBorder = true
 
     func body(content: Content) -> some View {
         let shape = RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
-        if #available(macOS 26.0, *), usesGlass {
-            content
-                // A thin scrim between the type and the glass keeps the small
-                // 9–10pt labels readable, the way system glass cards do.
-                .background((tint ?? ForestPalette.card).opacity(0.34), in: shape)
-                .glassEffect(.regular, in: shape)
-                .overlay(shape.strokeBorder(.white.opacity(0.28), lineWidth: 0.8))
+        content
+            .background((tint ?? ForestPalette.card).opacity(tint == nil ? 0.34 : tintOpacity), in: shape)
+            .background(.regularMaterial, in: shape)
+            .overlay {
+                if showsBorder {
+                    shape.strokeBorder(ForestPalette.border, lineWidth: 1)
+                }
+            }
+    }
+}
+
+extension View {
+    func leafCard(cornerRadius: CGFloat = 14,
+                  tint: Color? = nil,
+                  tintOpacity: CGFloat = 0.30,
+                  showsBorder: Bool = true) -> some View {
+        modifier(LeafCardSurface(cornerRadius: cornerRadius, tint: tint, tintOpacity: tintOpacity, showsBorder: showsBorder))
+    }
+
+    /// Functional-layer control surface: Liquid Glass on macOS 26+, with the
+    /// palette fallback kept for earlier systems so layout does not shift.
+    @ViewBuilder
+    func leafControlSurface<S: InsettableShape>(_ shape: S,
+                                                fallback: Color = ForestPalette.fog,
+                                                showsBorder: Bool = true) -> some View {
+        if #available(macOS 26.0, *) {
+            self
+                .background { Color.clear.glassEffect(.regular.interactive(), in: shape) }
+                .overlay {
+                    if showsBorder {
+                        shape.strokeBorder(ForestPalette.border.opacity(0.6), lineWidth: 0.5)
+                    }
+                }
         } else {
-            content
-                .background(ForestPalette.card, in: shape)
-                .overlay(shape.strokeBorder(ForestPalette.border, lineWidth: 1))
+            self
+                .background(fallback, in: shape)
+                .overlay {
+                    if showsBorder {
+                        shape.strokeBorder(ForestPalette.border, lineWidth: 1)
+                    }
+                }
         }
     }
 }
@@ -116,32 +159,32 @@ struct MetricCard: View {
         VStack(alignment: .leading, spacing: 12) {
             HStack {
                 Image(systemName: symbol)
-                    .font(.system(size: 13, weight: .medium))
+                    .leafFont(.body, weight: .medium)
                     .foregroundStyle(tint)
                     .frame(width: 30, height: 30)
                     .background(tint.opacity(0.12), in: RoundedRectangle(cornerRadius: 9))
                 Spacer()
                 Text(title.uppercased())
-                    .font(.system(size: 9, weight: .semibold))
+                    .leafFont(.micro, weight: .semibold)
                     .tracking(0.6)
                     .foregroundStyle(ForestPalette.secondaryInk)
             }
             Text(value)
-                .font(.system(size: 21, weight: .semibold, design: .rounded))
+                .leafFont(.heading, weight: .semibold, design: .rounded)
                 .foregroundStyle(ForestPalette.ink)
                 .lineLimit(1).minimumScaleFactor(0.75)
             HStack(spacing: 8) {
                 Text(detail)
-                    .font(.system(size: 10))
+                    .leafFont(.caption)
                     .foregroundStyle(ForestPalette.secondaryInk)
                     .lineLimit(1)
                 Spacer(minLength: 0)
                 if let secondaryMetric {
                     HStack(spacing: 4) {
                         Image(systemName: "square.stack.3d.up")
-                            .font(.system(size: 9, weight: .semibold))
+                            .leafFont(.micro, weight: .semibold)
                         Text(secondaryMetric)
-                            .font(.system(size: 10, weight: .semibold, design: .rounded))
+                            .leafFont(.caption, weight: .semibold, design: .rounded)
                             .lineLimit(1)
                             .minimumScaleFactor(0.8)
                     }
@@ -164,23 +207,22 @@ struct FeatureTile: View {
     var body: some View {
         HStack(alignment: .top, spacing: 11) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .medium))
+                .leafFont(.title3, weight: .medium)
                 .foregroundStyle(ForestPalette.forest)
                 .frame(width: 30, height: 30)
                 .background(ForestPalette.forest.opacity(0.1), in: RoundedRectangle(cornerRadius: 9))
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
-                    Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                    Text(title).leafFont(.callout, weight: .semibold).foregroundStyle(ForestPalette.ink)
                     Spacer(minLength: 4)
-                    Text(trailing).font(.system(size: 9, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+                    Text(trailing).leafFont(.micro, weight: .medium).foregroundStyle(ForestPalette.secondaryInk)
                 }
-                Text(detail).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(2)
+                Text(detail).leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk).lineLimit(2)
             }
         }
         .padding(14)
         .frame(maxWidth: .infinity, alignment: .leading)
-        .background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 14))
-        .overlay(RoundedRectangle(cornerRadius: 14).stroke(ForestPalette.border, lineWidth: 1))
+        .leafCard(cornerRadius: 14)
     }
 }
 
@@ -192,17 +234,16 @@ struct FeatureRow: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: symbol).font(.system(size: 14)).foregroundStyle(ForestPalette.forest).frame(width: 28)
+            Image(systemName: symbol).leafFont(.title3).foregroundStyle(ForestPalette.forest).frame(width: 28)
             VStack(alignment: .leading, spacing: 4) {
-                Text(title).font(.system(size: 12, weight: .semibold)).foregroundStyle(ForestPalette.ink)
-                Text(detail).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(2)
+                Text(title).leafFont(.callout, weight: .semibold).foregroundStyle(ForestPalette.ink)
+                Text(detail).leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk).lineLimit(2)
             }
             Spacer(minLength: 12)
-            Text(trailing).font(.system(size: 10, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+            Text(trailing).leafFont(.caption, weight: .medium).foregroundStyle(ForestPalette.secondaryInk)
         }
         .padding(.horizontal, 14).padding(.vertical, 12)
-        .background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(ForestPalette.border, lineWidth: 1))
+        .leafCard(cornerRadius: 13)
     }
 }
 
@@ -212,9 +253,9 @@ struct SectionHeading: View {
 
     var body: some View {
         HStack(alignment: .lastTextBaseline) {
-            Text(title).font(.system(size: 15, weight: .semibold, design: .rounded)).foregroundStyle(ForestPalette.ink)
+            Text(title).leafFont(.title3, weight: .semibold, design: .rounded).foregroundStyle(ForestPalette.ink)
             Spacer()
-            Text(detail).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+            Text(detail).leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
         }
     }
 }
@@ -226,13 +267,12 @@ struct EmptyStateCard: View {
 
     var body: some View {
         VStack(spacing: 9) {
-            Image(systemName: symbol).font(.system(size: 22, weight: .regular)).foregroundStyle(ForestPalette.forest)
-            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(ForestPalette.ink)
-            Text(detail).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk).multilineTextAlignment(.center).frame(maxWidth: 400)
+            Image(systemName: symbol).leafFont(.pageTitle, weight: .regular).foregroundStyle(ForestPalette.forest)
+            Text(title).leafFont(.body, weight: .semibold).foregroundStyle(ForestPalette.ink)
+            Text(detail).leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk).multilineTextAlignment(.center).frame(maxWidth: 400)
         }
         .frame(maxWidth: .infinity).padding(28)
-        .background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(ForestPalette.border, lineWidth: 1))
+        .leafCard(cornerRadius: 16)
     }
 }
 
@@ -257,15 +297,14 @@ struct LeafSelect<ID: Hashable>: View {
             HStack(spacing: 8) {
                 Text(currentTitle).lineLimit(1)
                 Image(systemName: "chevron.down")
-                    .font(.system(size: 8, weight: .bold))
+                    .leafFont(.micro, weight: .bold)
                     .rotationEffect(.degrees(open ? 180 : 0))
             }
-            .font(.system(size: 11, weight: .medium))
+            .leafFont(.footnote, weight: .medium)
             .foregroundStyle(ForestPalette.ink)
             .padding(.horizontal, 12)
             .frame(minWidth: 132, minHeight: 30)
-            .background(ForestPalette.fog.opacity(0.92), in: RoundedRectangle(cornerRadius: 9))
-            .overlay(RoundedRectangle(cornerRadius: 9).stroke(ForestPalette.forest.opacity(open ? 0.55 : 0.22), lineWidth: 1))
+            .leafControlSurface(RoundedRectangle(cornerRadius: 9, style: .continuous), fallback: ForestPalette.fog.opacity(0.92))
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -280,23 +319,22 @@ struct LeafSelect<ID: Hashable>: View {
                     } label: {
                         HStack(spacing: 8) {
                             Image(systemName: "checkmark")
-                                .font(.system(size: 10, weight: .bold))
+                                .leafFont(.caption, weight: .bold)
                                 .foregroundStyle(selected ? ForestPalette.forest : .clear)
                                 .frame(width: 12)
                             Text(choice.title)
-                                .font(.system(size: 12, weight: selected ? .semibold : .regular))
+                                .leafFont(.callout, weight: selected ? .semibold : .regular)
                                 .foregroundStyle(ForestPalette.ink)
                             Spacer(minLength: 16)
                         }
                         .padding(.horizontal, 8)
                         .frame(minWidth: 168, minHeight: 30)
-                        .background(selected ? ForestPalette.forest.opacity(0.14) : Color.clear, in: RoundedRectangle(cornerRadius: 7))
+                        .background(selected ? Color.primary.opacity(0.10) : Color.clear, in: RoundedRectangle(cornerRadius: 7))
                     }
                     .buttonStyle(.plain)
                 }
             }
             .padding(6)
-            .background(ForestPalette.card)
             .presentationCompactAdaptation(.popover)
         }
     }
@@ -338,7 +376,8 @@ struct EqualHeightColumns: Layout {
     }
 }
 
-struct LeafSegments<ID: Hashable>: View {    @Binding var selection: ID
+struct LeafSegments<ID: Hashable>: View {
+    @Binding var selection: ID
     let choices: [LeafChoice<ID>]
     var isEnabled = true
 
@@ -348,13 +387,18 @@ struct LeafSegments<ID: Hashable>: View {    @Binding var selection: ID
                 let selected = choice.id == selection
                 Button { selection = choice.id } label: {
                     Text(choice.title)
-                        .font(.system(size: 11, weight: selected ? .semibold : .medium))
-                        .foregroundStyle(selected ? Color.white : ForestPalette.ink)
+                        .leafFont(.footnote, weight: selected ? .semibold : .medium)
+                        .foregroundStyle(selected ? ForestPalette.ink : ForestPalette.ink.opacity(0.78))
                         .lineLimit(1)
                         .minimumScaleFactor(0.8)
                         .frame(maxWidth: .infinity)
                         .frame(height: 28)
-                        .background(selected ? ForestPalette.forest : Color.clear, in: RoundedRectangle(cornerRadius: 12))
+                        .background {
+                            if selected {
+                                RoundedRectangle(cornerRadius: 12, style: .continuous)
+                                    .fill(Color.primary.opacity(0.14))
+                            }
+                        }
                 }
                 .buttonStyle(.plain)
                 .disabled(!isEnabled)
@@ -362,31 +406,50 @@ struct LeafSegments<ID: Hashable>: View {    @Binding var selection: ID
             }
         }
         .padding(3)
-        .background(ForestPalette.fog.opacity(0.8), in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).stroke(ForestPalette.border, lineWidth: 1))
+        .leafControlSurface(RoundedRectangle(cornerRadius: 16, style: .continuous), fallback: ForestPalette.fog.opacity(0.8))
         .opacity(isEnabled ? 1 : 0.55)
     }
 }
 
 struct PrimaryButtonStyle: ButtonStyle {
+    @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 11, weight: .semibold))
+        let label = configuration.label
+            .leafFont(.footnote, weight: .semibold)
             .foregroundStyle(.white)
             .padding(.horizontal, 17).frame(height: 36)
-            .background(ForestPalette.forest.opacity(configuration.isPressed ? 0.82 : 1), in: Capsule())
             .contentShape(Capsule())
+        if #available(macOS 26.0, *) {
+            label
+                // A colored primary action keeps its brand tint under the glass;
+                // glassEffect's own tint is too faint in dark appearances.
+                .background(ForestPalette.forest.opacity(0.78), in: Capsule())
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .opacity(configuration.isPressed ? 0.82 : 1)
+        } else {
+            label
+                .background(ForestPalette.forest.opacity(configuration.isPressed ? 0.82 : 1), in: Capsule())
+        }
     }
 }
 
 struct SecondaryButtonStyle: ButtonStyle {
+    @ViewBuilder
     func makeBody(configuration: Configuration) -> some View {
-        configuration.label
-            .font(.system(size: 10, weight: .medium))
+        let label = configuration.label
+            .leafFont(.caption, weight: .medium)
             .foregroundStyle(ForestPalette.ink)
             .padding(.horizontal, 12).frame(height: 28)
-            .background(ForestPalette.fog.opacity(configuration.isPressed ? 0.55 : 1), in: Capsule())
-            .overlay(Capsule().stroke(ForestPalette.border, lineWidth: 1))
+            .contentShape(Capsule())
+        if #available(macOS 26.0, *) {
+            label
+                .glassEffect(.regular.interactive(), in: Capsule())
+                .opacity(configuration.isPressed ? 0.82 : 1)
+        } else {
+            label
+                .background(ForestPalette.fog.opacity(configuration.isPressed ? 0.55 : 1), in: Capsule())
+                .overlay(Capsule().stroke(ForestPalette.border, lineWidth: 1))
+        }
     }
 }
 
@@ -452,9 +515,9 @@ private struct TreemapBlock: View {
 
     private func blockLabel() -> some View {
         VStack(alignment: .leading, spacing: 5) {
-            Image(systemName: entry.isDirectory ? "folder.fill" : "doc.fill").font(.system(size: 13))
-            Text(entry.name).font(.system(size: 10, weight: .semibold)).lineLimit(2)
-            Text(formattedBytes(entry.size)).font(.system(size: 9, design: .monospaced)).lineLimit(1)
+            Image(systemName: entry.isDirectory ? "folder.fill" : "doc.fill").leafFont(.body)
+            Text(entry.name).leafFont(.caption, weight: .semibold).lineLimit(2)
+            Text(formattedBytes(entry.size)).leafFont(.micro, design: .monospaced).lineLimit(1)
         }
         .foregroundStyle(.white)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)

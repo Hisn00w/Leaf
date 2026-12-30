@@ -55,14 +55,14 @@ struct InstalledApplicationsView: View {
         VStack(alignment: .leading, spacing: 13) {
             HStack(spacing: 12) {
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(t("已安装应用", "Installed applications")).font(.system(size: 15, weight: .semibold))
+                    Text(t("已安装应用", "Installed applications")).leafFont(.title3, weight: .semibold)
                     Text(controller.scannedAt == nil ? t("应用与关联数据分开审阅。", "Review apps separately from their related data.") : t("\(controller.applications.count) 个安装位置", "\(controller.applications.count) installation locations"))
-                        .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                        .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                 }
                 Spacer()
                 if controller.isBusy {
                     ProgressView().controlSize(.small)
-                    Text(controller.operation).font(.system(size: 11))
+                    Text(controller.operation).leafFont(.footnote)
                     Button(t("取消", "Cancel")) { controller.cancel() }.buttonStyle(SecondaryButtonStyle())
                 } else if controller.reviewed.isEmpty {
                     Button { controller.scan(onInventory: onInventory) } label: {
@@ -70,13 +70,13 @@ struct InstalledApplicationsView: View {
                     }.buttonStyle(SecondaryButtonStyle())
                 }
             }
-            if let message = controller.message { Text(message).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled) }
+            if let message = controller.message { Text(message).leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled) }
             if !controller.issues.isEmpty {
                 DisclosureGroup(t("部分位置读取受限", "Some locations have limited access")) {
                     ForEach(Array(controller.issues.prefix(80).enumerated()), id: \.offset) { _, issue in
-                        Text(issue).font(.system(size: 11)).foregroundStyle(.secondary).textSelection(.enabled)
+                        Text(issue).leafFont(.footnote).foregroundStyle(.secondary).textSelection(.enabled)
                     }
-                }.font(.system(size: 11))
+                }.leafFont(.footnote)
             }
             if !controller.reviewed.isEmpty {
                 review
@@ -124,7 +124,7 @@ struct InstalledApplicationsView: View {
                 Text(t("应用大小", "App size")).frame(width: 90, alignment: .trailing)
                 Text(t("关联数据", "Related data")).frame(width: 90, alignment: .trailing)
                 Text(order == .added ? t("添加到目录", "Added to folder") : t("最近使用", "Last used")).frame(width: 105, alignment: .trailing)
-            }.font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).padding(.leading, 57).padding(.trailing, 20).padding(.bottom, 10)
+            }.leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk).padding(.leading, 57).padding(.trailing, 20).padding(.bottom, 10)
             Divider()
             List {
                 ForEach(filtered) { app in
@@ -133,10 +133,10 @@ struct InstalledApplicationsView: View {
                         .listRowInsets(EdgeInsets(top: 8, leading: 16, bottom: 8, trailing: 20))
                 }
             }.listStyle(.plain).scrollContentBackground(.hidden).frame(height: 340)
-                .overlay { if filtered.isEmpty { Text(t("没有匹配的应用", "No matching applications")).font(.system(size: 13)).foregroundStyle(ForestPalette.secondaryInk) } }
+                .overlay { if filtered.isEmpty { Text(t("没有匹配的应用", "No matching applications")).leafFont(.body).foregroundStyle(ForestPalette.secondaryInk) } }
             Divider()
             HStack(spacing: 12) {
-                Text(t("已选 \(controller.selection.count)", "\(controller.selection.count) selected")).font(.system(size: 12, weight: .medium))
+                Text(t("已选 \(controller.selection.count)", "\(controller.selection.count) selected")).leafFont(.callout, weight: .medium)
                 Menu(t("选择", "Select")) {
                     Button(t("选择可见应用", "Select visible apps")) { controller.selection.formUnion(filtered.filter { !$0.isProtected && $0.review != nil }.map(\.id)) }
                     Button(t("清空选择", "Clear selection")) { controller.selection = [] }
@@ -157,7 +157,7 @@ struct InstalledApplicationsView: View {
                 Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable().frame(width: 32, height: 32).accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 5) {
                     HStack(spacing: 7) {
-                        Text(app.name).font(.system(size: 13, weight: .medium)).lineLimit(1)
+                        Text(app.name).leafFont(.body, weight: .medium).lineLimit(1)
                         if app.isProtected { Image(systemName: "lock.fill").help(t("受保护的应用", "Protected application")) }
                         else if app.flags.contains("privileged-background-components") || app.flags.contains("system-extensions") || app.flags.contains("bundle-id-shared-by-multiple-installations") {
                             Image(systemName: "info.circle").foregroundStyle(ForestPalette.secondaryInk)
@@ -166,14 +166,14 @@ struct InstalledApplicationsView: View {
                         }
                     }
                     Text((app.version ?? "—") + " · " + sourceTitle(app.source) + " · " + app.url.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
-                        .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
+                        .leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
                 }
             }.frame(maxWidth: .infinity, alignment: .leading)
             Text((app.partialReadCount > 0 ? "≥ " : "") + formattedBytes(app.bundleBytes)).frame(width: 90, alignment: .trailing)
             Text(formattedBytes(app.dataBytes)).foregroundStyle(ForestPalette.secondaryInk).frame(width: 90, alignment: .trailing)
             Text((order == .added ? app.addedAt : app.lastUsedAt)?.formatted(date: .abbreviated, time: .omitted) ?? t("未知", "Unknown"))
                 .foregroundStyle(ForestPalette.secondaryInk).frame(width: 105, alignment: .trailing)
-        }.font(.system(size: 11)).monospacedDigit().help(app.url.path)
+        }.leafFont(.footnote).monospacedDigit().help(app.url.path)
         .contextMenu {
             Button(t("在 Finder 中显示", "Reveal in Finder")) { NSWorkspace.shared.activateFileViewerSelecting([app.url]) }
             Button(t("复制路径", "Copy path")) { NSPasteboard.general.clearContents(); NSPasteboard.general.setString(app.url.path, forType: .string) }
@@ -203,9 +203,9 @@ struct InstalledApplicationsView: View {
                     Toggle(isOn: Binding(get: { controller.selectedBundles.contains(app.id) }, set: { selected in
                         if selected { controller.selectedBundles.insert(app.id) } else { controller.selectedBundles.remove(app.id) }
                     })) {
-                        Text(app.name + " · " + t("应用包 ", "App bundle ") + formattedBytes(app.bundleBytes)).font(.system(size: 12, weight: .semibold))
+                        Text(app.name + " · " + t("应用包 ", "App bundle ") + formattedBytes(app.bundleBytes)).leafFont(.callout, weight: .semibold)
                     }.toggleStyle(.checkbox)
-                    Text(app.url.path).font(.system(size: 9, design: .monospaced)).foregroundStyle(.secondary).textSelection(.enabled)
+                    Text(app.url.path).leafFont(.micro, design: .monospaced).foregroundStyle(.secondary).textSelection(.enabled)
                     if app.flags.contains("privileged-background-components") || app.flags.contains("system-extensions") {
                         Text(t("包含后台组件；移走应用包不会卸载系统扩展或权限助手。", "Contains background components. Moving the app bundle does not uninstall system extensions or privileged helpers."))
                             .font(.caption).foregroundStyle(ForestPalette.clay)
@@ -215,7 +215,7 @@ struct InstalledApplicationsView: View {
                             Toggle(isOn: Binding(get: { controller.selectedData.contains(data.id) }, set: { _ in controller.toggleData(data) })) {
                                 VStack(alignment: .leading, spacing: 3) {
                                     Text(dataTitle(data.kind) + (data.isShared ? t(" · 共享，保留", " · Shared, kept") : data.canRemove ? "" : t(" · 保留", " · Kept"))).font(.caption)
-                                    Text(data.url.path).font(.system(size: 9, design: .monospaced)).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
+                                    Text(data.url.path).leafFont(.micro, design: .monospaced).foregroundStyle(.secondary).lineLimit(1).truncationMode(.middle)
                                 }
                             }.toggleStyle(.checkbox).disabled(!data.canRemove || controller.dataReviews[data.id] == nil)
                             Spacer()
@@ -224,7 +224,7 @@ struct InstalledApplicationsView: View {
                                 .help(t("在 Finder 中显示", "Reveal in Finder"))
                         }
                     }
-                }.padding(13).background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 12)).disabled(controller.isBusy)
+                }.padding(13).leafCard(cornerRadius: 12).disabled(controller.isBusy)
             }
             HStack {
                 Text(t("大小为逻辑大小；废纸篓中的项目仍会占用空间。", "Sizes are logical. Items in the Trash still use disk space.")).font(.caption).foregroundStyle(.secondary)
@@ -247,7 +247,7 @@ struct InstalledApplicationsView: View {
                 ForEach(controller.results) { result in
                     HStack {
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(result.url.path).font(.system(size: 9, design: .monospaced)).textSelection(.enabled)
+                            Text(result.url.path).leafFont(.micro, design: .monospaced).textSelection(.enabled)
                             Text(controller.status(result)).font(.caption).foregroundStyle(.secondary)
                         }
                         Spacer()

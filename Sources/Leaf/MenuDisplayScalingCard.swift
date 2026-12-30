@@ -36,16 +36,16 @@ struct MenuDisplayScalingCard: View {
                     Image(systemName: "display")
                     VStack(alignment: .leading, spacing: 3) {
                         Text(tr("分辨率与 HiDPI 模式"))
-                            .font(.system(size: 11, weight: .semibold))
+                            .leafFont(.footnote, weight: .semibold)
                         Text(display?.name ?? tr("正在读取显示器…"))
-                            .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                            .leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
                             .lineLimit(1)
                     }
                     Spacer(minLength: 4)
                     Text(display?.currentResolution ?? "—")
-                        .font(.system(size: 11, weight: .semibold)).monospacedDigit()
+                        .leafFont(.footnote, weight: .semibold).monospacedDigit()
                     Image(systemName: expanded ? "chevron.up" : "chevron.down")
-                        .font(.system(size: 9, weight: .semibold))
+                        .leafFont(.micro, weight: .semibold)
                 }
                 .foregroundStyle(ForestPalette.ink)
                 .contentShape(Rectangle())
@@ -76,7 +76,7 @@ struct MenuDisplayScalingCard: View {
                             .toggleStyle(.switch).controlSize(.mini).fixedSize()
                     }
                 }
-                .font(.system(size: 11))
+                .leafFont(.footnote)
                 .disabled(controller.isApplying)
 
                 // Built-in panels keep Apple-managed scaling; only the
@@ -91,7 +91,7 @@ struct MenuDisplayScalingCard: View {
                                 .foregroundStyle(ForestPalette.secondaryInk)
                         }
                     }
-                    .font(.system(size: 11, weight: .medium))
+                    .leafFont(.footnote, weight: .medium)
 
                     Slider(value: Binding(
                         get: { previewIndex ?? currentIndex },
@@ -108,7 +108,7 @@ struct MenuDisplayScalingCard: View {
                     .accessibilityHint(tr("拖动滑块预览分辨率，松开后确认切换。"))
 
                     if modes.isEmpty {
-                        Text(tr("没有 HiDPI 模式")).font(.system(size: 10))
+                        Text(tr("没有 HiDPI 模式")).leafFont(.caption)
                             .foregroundStyle(ForestPalette.secondaryInk)
                     }
                 }
@@ -128,12 +128,12 @@ struct MenuDisplayScalingCard: View {
                         .accessibilityLabel(LanguageStore.shared.text(.displayRefreshRate))
                     } else { Text(display.currentMode?.refreshLabel ?? tr("可变")) }
                 }
-                .font(.system(size: 11))
+                .leafFont(.footnote)
             }
             if controller.isApplying {
                 ProgressView().controlSize(.mini)
             } else if let status = controller.statusMessage {
-                Text(status).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                Text(status).leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
             }
         }
         .padding(10)

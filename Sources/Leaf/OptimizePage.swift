@@ -23,15 +23,15 @@ struct OptimizePage: View {
         VStack(alignment: .leading, spacing: 22) {
             HStack {
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(tr("系统优化")).font(.system(size: 24, weight: .semibold))
-                    Text(tr("把日常维护理顺。")).font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
+                    Text(tr("系统优化")).leafFont(.pageTitle, weight: .semibold)
+                    Text(tr("把日常维护理顺。")).leafFont(.callout).foregroundStyle(ForestPalette.secondaryInk)
                 }
             }
             overview
             taskGroup(tr("快速预览"), detail: tr("修复预览异常，重建可再生缓存。"), kinds: [.quickLookGenerators, .quickLookThumbnails])
             taskGroup(tr("用户环境"), detail: tr("先检查，发现的问题由你逐项决定。"), kinds: [.invalidPreferences, .brokenCommandLinks, .oldSavedWindowStates])
             Text(tr("其他数据库、网络与权限维护仍在接入中。"))
-                .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
         }
         .foregroundStyle(ForestPalette.ink)
         .onDisappear { controller.cancel() }
@@ -53,15 +53,15 @@ struct OptimizePage: View {
                 .frame(width: 200, height: 110).accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 10) {
                 Text(busy ? tr("正在整理，让每片叶子归位。") : tr("选好项目，再开始。"))
-                    .font(.system(size: 20, weight: .medium))
+                    .leafFont(.heading, weight: .medium)
                 Text(tr("诊断只读取信息；预览维护会重建服务或缓存。"))
-                    .font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.callout).foregroundStyle(ForestPalette.secondaryInk)
                 HStack(spacing: 14) {
                     if busy {
                         ProgressView().controlSize(.small)
                         if controller.isBatchRunning {
                             Text(String(format: tr("已处理 %d / %d 项"), controller.batchCompleted, controller.batchTotal))
-                                .font(.system(size: 12)).monospacedDigit()
+                                .leafFont(.callout).monospacedDigit()
                         }
                         Button(tr("停止")) { controller.cancel() }.buttonStyle(SecondaryButtonStyle())
                     } else {
@@ -70,7 +70,7 @@ struct OptimizePage: View {
                         }.buttonStyle(PrimaryButtonStyle()).disabled(selected.isEmpty)
                         if !selected.isEmpty {
                             Button(tr("清除选择")) { selectedKindIDs = "" }.buttonStyle(.plain)
-                                .font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
+                                .leafFont(.callout).foregroundStyle(ForestPalette.secondaryInk)
                         }
                     }
                 }.padding(.top, 3)
@@ -78,15 +78,14 @@ struct OptimizePage: View {
             Spacer(minLength: 0)
         }
         .padding(18).frame(maxWidth: .infinity, alignment: .leading)
-        .background(ForestPalette.card.opacity(0.72), in: RoundedRectangle(cornerRadius: 20))
-        .overlay(RoundedRectangle(cornerRadius: 20).stroke(ForestPalette.border, lineWidth: 1))
+        .leafCard(cornerRadius: 20)
     }
 
     private func taskGroup(_ title: String, detail: String, kinds: [MaintenanceTaskKind]) -> some View {
         VStack(alignment: .leading, spacing: 11) {
             HStack(alignment: .firstTextBaseline, spacing: 14) {
-                Text(title).font(.system(size: 15, weight: .semibold))
-                Text(detail).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                Text(title).leafFont(.title3, weight: .semibold)
+                Text(detail).leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
             }.padding(.horizontal, 3)
             VStack(spacing: 0) {
                 ForEach(Array(kinds.enumerated()), id: \.element) { index, kind in
@@ -94,8 +93,7 @@ struct OptimizePage: View {
                     task(kind)
                 }
             }
-            .background(ForestPalette.card.opacity(0.78), in: RoundedRectangle(cornerRadius: 15))
-            .overlay(RoundedRectangle(cornerRadius: 15).stroke(ForestPalette.border, lineWidth: 1))
+            .leafCard(cornerRadius: 15)
         }
     }
 
@@ -106,8 +104,8 @@ struct OptimizePage: View {
                 Toggle(isOn: Binding(get: { selected.contains(kind) }, set: { setSelected(kind, to: $0) })) { EmptyView() }
                     .toggleStyle(.checkbox).labelsHidden().accessibilityLabel(kind.title).disabled(busy)
                 VStack(alignment: .leading, spacing: 5) {
-                    Text(kind.title).font(.system(size: 13, weight: .medium))
-                    Text(kind.explanation).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).fixedSize(horizontal: false, vertical: true)
+                    Text(kind.title).leafFont(.body, weight: .medium)
+                    Text(kind.explanation).leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk).fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 16)
                 stateLabel(state, diagnostic: kind.isDiagnostic, hasNotices: !(controller.notices[kind] ?? []).isEmpty)
@@ -122,13 +120,13 @@ struct OptimizePage: View {
             if let notices = controller.notices[kind], !notices.isEmpty {
                 DisclosureGroup(isExpanded: Binding(get: { details.contains(kind) }, set: { if $0 { details.insert(kind) } else { details.remove(kind) } })) {
                     VStack(alignment: .leading, spacing: 6) {
-                        ForEach(notices, id: \.self) { Text($0).font(.system(size: 11, design: .monospaced)).textSelection(.enabled) }
+                        ForEach(notices, id: \.self) { Text($0).leafFont(.footnote, design: .monospaced).textSelection(.enabled) }
                     }.foregroundStyle(ForestPalette.secondaryInk).padding(.vertical, 8)
-                } label: { Text(tr("查看详细结果")).font(.system(size: 11)) }
+                } label: { Text(tr("查看详细结果")).leafFont(.footnote) }
                 .padding(.leading, 26)
             }
             if case .failed(let message) = state {
-                Label(message, systemImage: "exclamationmark.circle").font(.system(size: 11)).foregroundStyle(ForestPalette.clay).padding(.leading, 26)
+                Label(message, systemImage: "exclamationmark.circle").leafFont(.footnote).foregroundStyle(ForestPalette.clay).padding(.leading, 26)
             }
         }.padding(17)
     }
@@ -136,19 +134,19 @@ struct OptimizePage: View {
     private func candidateRow(_ candidate: MaintenanceCandidate) -> some View {
         HStack(spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
-                Text(candidate.url.path).font(.system(size: 11, design: .monospaced)).textSelection(.enabled).lineLimit(2).truncationMode(.middle)
-                if candidate.kind == .brokenCommandLinks { Text("→ " + candidate.reason).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk) }
+                Text(candidate.url.path).leafFont(.footnote, design: .monospaced).textSelection(.enabled).lineLimit(2).truncationMode(.middle)
+                if candidate.kind == .brokenCommandLinks { Text("→ " + candidate.reason).leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk) }
                 if let review = candidate.savedWindowState {
                     Text(candidate.reason + " · " + formattedBytes(review.size) + " · " + review.latestModification.formatted(date: .abbreviated, time: .omitted))
-                        .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                        .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                 }
-                if let message = controller.itemMessages[candidate.url] { Text(message).font(.system(size: 11)).foregroundStyle(ForestPalette.clay) }
+                if let message = controller.itemMessages[candidate.url] { Text(message).leafFont(.footnote).foregroundStyle(ForestPalette.clay) }
             }
             Spacer()
             Button { NSWorkspace.shared.activateFileViewerSelecting([candidate.url]) } label: { Image(systemName: "arrow.up.forward.app").frame(width: 28, height: 28) }
                 .buttonStyle(.plain).accessibilityLabel(tr("在访达中显示") + " " + candidate.url.lastPathComponent)
-            Button(tr("移入废纸篓…"), role: .destructive) { pendingTrash = candidate }.disabled(busy).font(.system(size: 11))
-        }.padding(12).background(ForestPalette.fog.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+            Button(tr("移入废纸篓…"), role: .destructive) { pendingTrash = candidate }.disabled(busy).leafFont(.footnote)
+        }.padding(12).leafCard(cornerRadius: 10, showsBorder: false)
     }
 
     @ViewBuilder private func stateLabel(_ state: MaintenanceTaskState, diagnostic: Bool, hasNotices: Bool) -> some View {
@@ -192,7 +190,7 @@ private struct OrganizingLeaves: View {
                     let point = CGPoint(x: lane, y: organized ? 0.54 : working ? 0.36 : scatteredY[index % scatteredY.count])
                     let needsReview: Bool = { if case .ready(let count) = state { return count > 0 }; return false }()
                     Image(systemName: "leaf.fill")
-                        .font(.system(size: 30, weight: .light))
+                        .leafFont(.display, weight: .light)
                         .foregroundStyle(needsReview ? ForestPalette.clay : organized ? ForestPalette.forest : selected.contains(kind) ? ForestPalette.moss : ForestPalette.moss.opacity(0.30))
                         .rotationEffect(.degrees(organized ? -38 : working ? -18 : Double([28, -35, -8, 65, -50][index % 5])))
                         .scaleEffect(working ? 1.12 : organized ? 0.9 : 1)

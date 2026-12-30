@@ -330,7 +330,7 @@ struct ApplicationUpdatesView: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Label(updateText("应用更新", "App updates"), systemImage: "app.badge").font(.system(size: 15, weight: .semibold))
+            Label(updateText("应用更新", "App updates"), systemImage: "app.badge").leafFont(.title3, weight: .semibold)
             Text(updateText("Sparkle 检查兼容的稳定版本；App Store 通过其更新页操作。这里不会下载或安装更新。", "Sparkle checks compatible stable releases; App Store uses its Updates page. This panel does not download or install updates."))
                 .font(.caption).foregroundStyle(.secondary)
             HStack {
@@ -362,12 +362,12 @@ struct ApplicationUpdatesView: View {
                             Image(nsImage: NSWorkspace.shared.icon(forFile: app.url.path)).resizable().frame(width: 30, height: 30).accessibilityHidden(true)
                             VStack(alignment: .leading, spacing: 7) {
                                 HStack {
-                                    Text(app.name).font(.system(size: 13, weight: .medium))
-                                    Text(ApplicationUpdateMetadata.read(app).source.title).font(.system(size: 10)).foregroundStyle(.secondary)
+                                    Text(app.name).leafFont(.body, weight: .medium)
+                                    Text(ApplicationUpdateMetadata.read(app).source.title).leafFont(.caption).foregroundStyle(.secondary)
                                     Spacer()
-                                    Text(app.version ?? "—").font(.system(size: 11)).monospacedDigit().foregroundStyle(.secondary)
+                                    Text(app.version ?? "—").leafFont(.footnote).monospacedDigit().foregroundStyle(.secondary)
                                 }
-                                resultView(checker.results[app.id] ?? .unchecked, app: app).font(.system(size: 11))
+                                resultView(checker.results[app.id] ?? .unchecked, app: app).leafFont(.footnote)
                             }
                         }.padding(.vertical, 8).listRowBackground(Color.clear)
                     }

@@ -35,19 +35,19 @@ struct CacheApplicationReview: View {
             )) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(tr("无需退出所有应用；使用中的缓存会跳过，其他项目可以正常清理。"))
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                 if applications.isEmpty {
                     Text(tr("相关命令行工具仍占用，或状态无法确认。请关闭相关任务后重新扫描。"))
-                        .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                        .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                 }
                 if applications.contains(where: { !$0.canRequestQuit }) {
                     Text(tr("系统应用与辅助进程不会自动退出；仍占用的项目将保留。"))
-                        .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                        .leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
                 }
                 HStack(spacing: 10) {
                     if model.isQuittingCacheApplications {
                         ProgressView().controlSize(.small)
-                        Text(tr("正在等待应用退出…")).font(.system(size: 11))
+                        Text(tr("正在等待应用退出…")).leafFont(.footnote)
                         Spacer()
                         Button(tr("停止等待")) { model.cancelPendingCacheCleanup() }.buttonStyle(SecondaryButtonStyle())
                     } else {
@@ -64,7 +64,7 @@ struct CacheApplicationReview: View {
                         if model.pendingCacheCleanup.isEmpty {
                             Spacer()
                             Button(tr("刷新占用状态")) { model.refreshCacheApplicationState() }
-                                .buttonStyle(.plain).font(.system(size: 11))
+                                .buttonStyle(.plain).leafFont(.footnote)
                                 .disabled(model.isCleaningCaches)
                         }
                     }
@@ -72,12 +72,12 @@ struct CacheApplicationReview: View {
             }.padding(.top, 8)
             } label: {
                 HStack(spacing: 10) {
-                    Label(tr("使用中的缓存已跳过"), systemImage: "shield.lefthalf.filled").font(.system(size: 12, weight: .medium))
+                    Label(tr("使用中的缓存已跳过"), systemImage: "shield.lefthalf.filled").leafFont(.callout, weight: .medium)
                     Text(tr("不影响清理其他项目"))
-                        .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                        .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                 }
             }
-            .padding(13).background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 13))
+            .padding(13).leafCard(cornerRadius: 13)
             .confirmationDialog(tr("正常退出这些应用？"), isPresented: $showQuitConfirmation, titleVisibility: .visible) {
                 Button(tr("退出应用")) { Task { await model.quitCacheApplicationsAndContinue() } }
                 Button(tr("取消"), role: .cancel) { }
@@ -96,25 +96,25 @@ struct CacheCleanupSummaryCard: View {
     var body: some View {
         HStack(alignment: .top, spacing: 16) {
             Image(systemName: summary.movedCount > 0 ? "checkmark.circle.fill" : "info.circle.fill")
-                .font(.system(size: 28)).foregroundStyle(summary.movedCount > 0 ? ForestPalette.forest : ForestPalette.clay)
+                .leafFont(.display).foregroundStyle(summary.movedCount > 0 ? ForestPalette.forest : ForestPalette.clay)
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 8) {
                 Text(summary.wasCancelled ? tr("清理已停止") : summary.untouchedCount > 0 ? tr("清理部分完成") : tr("清理完成"))
-                    .font(.system(size: 12, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.callout, weight: .medium).foregroundStyle(ForestPalette.secondaryInk)
                 Text(String(format: tr("已整理 %@ 缓存"), formattedBytes(summary.movedBytes)))
-                    .font(.system(size: 26, weight: .semibold, design: .rounded)).monospacedDigit()
+                    .leafFont(.display, weight: .semibold, design: .rounded).monospacedDigit()
                     .accessibilityAddTraits(.isHeader)
                 Text(String(format: tr("已移入废纸篓 %d 项 · 未处理 %d 项"), summary.movedCount, summary.untouchedCount))
-                    .font(.system(size: 12))
+                    .leafFont(.callout)
                 Text(tr("可从废纸篓恢复；清空废纸篓后才会释放磁盘空间。"))
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
             }
             Spacer(minLength: 12)
             VStack(alignment: .trailing, spacing: 10) {
                 Button(tr("重新扫描"), action: rescan).buttonStyle(SecondaryButtonStyle())
                 Button(tr("打开废纸篓")) {
                     NSWorkspace.shared.open(FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent(".Trash"))
-                }.buttonStyle(.plain).font(.system(size: 11)).foregroundStyle(ForestPalette.forest)
+                }.buttonStyle(.plain).leafFont(.footnote).foregroundStyle(ForestPalette.forest)
             }
         }
         .padding(20).frame(maxWidth: .infinity, alignment: .leading).leafPanel()
@@ -131,15 +131,15 @@ struct CacheCleanupResultList: View {
                         Image(systemName: result.outcome == .moved ? "checkmark.circle" : "info.circle")
                             .foregroundStyle(result.outcome == .moved ? ForestPalette.forest : ForestPalette.clay)
                         VStack(alignment: .leading, spacing: 3) {
-                            Text(result.url.path).font(.system(size: 9, design: .monospaced)).textSelection(.enabled)
-                            Text(label(result)).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                            Text(result.url.path).leafFont(.micro, design: .monospaced).textSelection(.enabled)
+                            Text(label(result)).leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
                         }
                         Spacer()
-                        if result.bytes > 0 { Text(formattedBytes(result.bytes)).font(.system(size: 10, design: .monospaced)) }
+                        if result.bytes > 0 { Text(formattedBytes(result.bytes)).leafFont(.caption, design: .monospaced) }
                     }
                 }
             }.padding(.top, 8)
-        }.padding(13).background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 13))
+        }.padding(13).leafCard(cornerRadius: 13)
     }
 
     private func label(_ result: CacheCleanupItemResult) -> String {

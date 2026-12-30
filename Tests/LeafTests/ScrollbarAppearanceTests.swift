@@ -235,6 +235,7 @@ private struct RootScrollReplica: View {
                         }
                         .frame(maxWidth: .infinity)
                     }
+                    .scrollIndicators(.hidden)
                     .frame(width: size.width, height: max(0, size.height - 84), alignment: .topLeading)
                     .id(section)
                     .clipped()
@@ -267,7 +268,7 @@ private struct WeChatAttachmentListReplica: View {
         }
         .frame(maxWidth: .infinity)
         .frame(height: 340)
-        .scrollIndicators(.automatic)
+        .scrollIndicators(.hidden)
         .overlay { LayoutMarker(view: viewport).allowsHitTesting(false) }
     }
 }

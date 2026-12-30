@@ -306,21 +306,21 @@ struct BatteryStatusCard: View {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(tr("实时电量"))
-                        .font(.system(size: 10, weight: .semibold))
+                        .leafFont(.caption, weight: .semibold)
                         .foregroundStyle(ForestPalette.secondaryInk)
                     Text(BatteryReadout.charge(battery))
-                        .font(.system(size: 26, weight: .semibold, design: .rounded))
+                        .leafFont(.display, weight: .semibold, design: .rounded)
                         .foregroundStyle(ForestPalette.ink)
                         .monospacedDigit()
                 }
                 Spacer(minLength: 8)
                 VStack(alignment: .trailing, spacing: 3) {
                     Label(BatteryStatusText.activity(battery), systemImage: BatterySymbols.symbol(percentage: battery.percentage))
-                        .font(.system(size: 12, weight: .semibold))
+                        .leafFont(.callout, weight: .semibold)
                         .foregroundStyle(ForestPalette.ink)
                     if let remaining = BatteryStatusText.timeRemaining(battery.timeRemainingMinutes) {
                         Text(remaining)
-                            .font(.system(size: 10, design: .monospaced))
+                            .leafFont(.caption, design: .monospaced)
                             .foregroundStyle(ForestPalette.secondaryInk)
                     }
                 }
@@ -337,10 +337,10 @@ struct BatteryStatusCard: View {
 
             VStack(alignment: .leading, spacing: 14) {
                 HStack(alignment: .firstTextBaseline) {
-                    Text(tr("功率分配")).font(.system(size: 11, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                    Text(tr("功率分配")).leafFont(.footnote, weight: .semibold).foregroundStyle(ForestPalette.ink)
                     Spacer(minLength: 8)
                     Text(tr("按 CPU 负载估算分流"))
-                        .font(.system(size: 9))
+                        .leafFont(.micro)
                         .foregroundStyle(ForestPalette.secondaryInk)
                 }
                 PowerFlowDiagram(amounts: .make(from: battery), cpuUsage: cpuUsage, height: 124)
@@ -359,23 +359,9 @@ struct BatteryStatusCard: View {
     }
 }
 
-/// Render the glass in a separate background container. The tall battery card's
-/// labels and power-flow diagram stay above the material's rendering group.
 private struct BatteryGlassSurface: ViewModifier {
     func body(content: Content) -> some View {
-        let shape = RoundedRectangle(cornerRadius: 14, style: .continuous)
-        content
-            .background {
-                if #available(macOS 26.0, *) {
-                    GlassEffectContainer(spacing: 0) {
-                        shape.fill(ForestPalette.card.opacity(0.34))
-                            .glassEffect(.regular, in: shape)
-                    }
-                } else {
-                    shape.fill(ForestPalette.card)
-                }
-            }
-            .overlay(shape.strokeBorder(ForestPalette.border, lineWidth: 0.8))
+        content.leafCard(cornerRadius: 14)
     }
 }
 
@@ -386,13 +372,13 @@ struct MenuBarBatteryRow: View {
         VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Image(systemName: BatterySymbols.symbol(percentage: battery.percentage))
-                    .font(.system(size: 15, weight: .regular))
+                    .leafFont(.title3, weight: .regular)
                     .frame(width: 22)
                 Text(tr("电池"))
-                    .font(.system(size: 11, weight: .semibold))
+                    .leafFont(.footnote, weight: .semibold)
                 Spacer(minLength: 8)
                 Text(BatteryReadout.charge(battery))
-                    .font(.system(size: 17, weight: .semibold, design: .rounded))
+                    .leafFont(.title2, weight: .semibold, design: .rounded)
                     .monospacedDigit()
             }
             HStack(spacing: 16) {
@@ -427,8 +413,8 @@ struct BatteryHarborMenuPage: View {
             if showsBackButton {
                 Button(action: onBack) {
                     HStack(spacing: 6) {
-                        Image(systemName: "chevron.left").font(.system(size: 12, weight: .semibold))
-                        Text(tr("电池")).font(.system(size: 15, weight: .semibold, design: .rounded))
+                        Image(systemName: "chevron.left").leafFont(.callout, weight: .semibold)
+                        Text(tr("电池")).leafFont(.title3, weight: .semibold, design: .rounded)
                     }
                     .foregroundStyle(ForestPalette.ink)
                 }
@@ -455,19 +441,19 @@ private struct ChargingStatusCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack(alignment: .firstTextBaseline) {
-                Text(tr("充电暂停")).font(.system(size: 12, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                Text(tr("充电暂停")).leafFont(.callout, weight: .semibold).foregroundStyle(ForestPalette.ink)
                 Spacer(minLength: 8)
                 Label(BatteryStatusText.activity(battery), systemImage: "bolt.fill")
-                    .font(.system(size: 10, weight: .medium))
+                    .leafFont(.caption, weight: .medium)
                     .foregroundStyle(ChargingControl.isPrivilegedControlAvailable ? ForestPalette.moss : ForestPalette.secondaryInk)
                     .lineLimit(1)
             }
 
             Toggle(isOn: .constant(false)) {
                 VStack(alignment: .leading, spacing: 3) {
-                    Text(tr("暂停充电")).font(.system(size: 12, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                    Text(tr("暂停充电")).leafFont(.callout, weight: .semibold).foregroundStyle(ForestPalette.ink)
                     Text(tr("由适配器继续为系统供电，电池不再充入。"))
-                        .font(.system(size: 10))
+                        .leafFont(.caption)
                         .foregroundStyle(ForestPalette.secondaryInk)
                 }
             }
@@ -476,7 +462,7 @@ private struct ChargingStatusCard: View {
             .disabled(!ChargingControl.canPause(battery))
 
             Label(ChargingControl.explanation(battery), systemImage: ChargingControl.isPrivilegedControlAvailable ? "checkmark.shield" : "lock")
-                .font(.system(size: 10))
+                .leafFont(.caption)
                 .foregroundStyle(ChargingControl.isPrivilegedControlAvailable ? ForestPalette.moss : ForestPalette.secondaryInk)
                 .fixedSize(horizontal: false, vertical: true)
 
@@ -494,8 +480,8 @@ private struct ChargingStatusCard: View {
 
     private func textLink(_ title: String) -> some View {
         HStack(spacing: 4) {
-            Text(title).font(.system(size: 10, weight: .medium))
-            Image(systemName: "arrow.up.right").font(.system(size: 8, weight: .bold))
+            Text(title).leafFont(.caption, weight: .medium)
+            Image(systemName: "arrow.up.right").leafFont(.micro, weight: .bold)
         }
         .foregroundStyle(ForestPalette.forest)
         .contentShape(Rectangle())
@@ -514,10 +500,10 @@ private struct PowerAllocationCard: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Text(tr("功率分配")).font(.system(size: 12, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                Text(tr("功率分配")).leafFont(.callout, weight: .semibold).foregroundStyle(ForestPalette.ink)
                 Spacer(minLength: 8)
                 Text(tr("按 CPU 负载估算分流"))
-                    .font(.system(size: 9))
+                    .leafFont(.micro)
                     .foregroundStyle(ForestPalette.secondaryInk)
             }
             PowerFlowDiagram(amounts: .make(from: battery), cpuUsage: cpuUsage, height: 132)
@@ -541,8 +527,8 @@ private struct BatteryFact: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 8, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1)
-            Text(value).font(.system(size: 11, weight: .semibold, design: .rounded)).foregroundStyle(ForestPalette.ink).monospacedDigit().lineLimit(1)
+            Text(title).leafFont(.micro, weight: .medium).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1)
+            Text(value).leafFont(.footnote, weight: .semibold, design: .rounded).foregroundStyle(ForestPalette.ink).monospacedDigit().lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
     }
@@ -554,8 +540,8 @@ private struct BatteryInlineFact: View {
 
     var body: some View {
         HStack(spacing: 6) {
-            Text(title).font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
-            Text(value).font(.system(size: 11, weight: .medium, design: .rounded)).monospacedDigit()
+            Text(title).leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
+            Text(value).leafFont(.footnote, weight: .medium, design: .rounded).monospacedDigit()
         }
     }
 }
@@ -568,17 +554,17 @@ private struct BatteryStatLine: View {
     var body: some View {
         HStack(spacing: 8) {
             Image(systemName: symbol)
-                .font(.system(size: 14, weight: .regular))
+                .leafFont(.title3, weight: .regular)
                 .frame(width: 20)
-            Text(title).font(.system(size: 13, weight: .medium))
+            Text(title).leafFont(.body, weight: .medium)
             Spacer(minLength: 8)
             Text(value)
-                .font(.system(size: 16, weight: .semibold, design: .rounded))
+                .leafFont(.title2, weight: .semibold, design: .rounded)
                 .monospacedDigit()
         }
         .foregroundStyle(ForestPalette.ink)
         .padding(.horizontal, 12)
         .padding(.vertical, 9)
-        .background(ForestPalette.card.opacity(0.72), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+        .leafCard(cornerRadius: 16)
     }
 }

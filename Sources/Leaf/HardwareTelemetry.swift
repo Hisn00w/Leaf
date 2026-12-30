@@ -116,6 +116,8 @@ struct HardwareTelemetry {
     let gpuTemperature: Double?
     let ssdTemperature: Double?
     let batteryTemperature: Double?
+    let socPowerWatts: Double?
+    let systemPowerWatts: Double?
     let fans: [FanTelemetry]
     let readError: String?
 
@@ -125,7 +127,8 @@ struct HardwareTelemetry {
         guard result == 0 else {
             return HardwareTelemetry(
                 sampledAt: Date(), cpuTemperature: nil, gpuTemperature: nil,
-                ssdTemperature: nil, batteryTemperature: nil, fans: [],
+                ssdTemperature: nil, batteryTemperature: nil,
+                socPowerWatts: nil, systemPowerWatts: nil, fans: [],
                 readError: "AppleSMC 读取不可用"
             )
         }
@@ -147,9 +150,76 @@ struct HardwareTelemetry {
             gpuTemperature: raw.has_gpu_temperature == 1 ? raw.gpu_temperature : nil,
             ssdTemperature: raw.has_ssd_temperature == 1 ? raw.ssd_temperature : nil,
             batteryTemperature: raw.has_battery_temperature == 1 ? raw.battery_temperature : nil,
+            socPowerWatts: raw.has_soc_power == 1 ? raw.soc_power : nil,
+            systemPowerWatts: raw.has_system_power == 1 ? raw.system_power : nil,
             fans: fans,
             readError: nil
         )
+    }
+
+    /// Sensor keys occasionally fail a single SMC read (for example right
+    /// after wake). Keep the last good reading for a short grace period so the
+    /// menu bar does not flash a missing-value dash for one refresh cycle.
+    func carryingForwardMissingValues(
+        from previous: HardwareTelemetry,
+        maximumAge: TimeInterval = 30
+    ) -> HardwareTelemetry {
+        guard readError == nil, previous.readError == nil else { return self }
+        let age = sampledAt.timeIntervalSince(previous.sampledAt)
+        guard age >= 0, age <= maximumAge else { return self }
+        return HardwareTelemetry(
+            sampledAt: sampledAt,
+            cpuTemperature: cpuTemperature ?? previous.cpuTemperature,
+            gpuTemperature: gpuTemperature ?? previous.gpuTemperature,
+            ssdTemperature: ssdTemperature ?? previous.ssdTemperature,
+            batteryTemperature: batteryTemperature ?? previous.batteryTemperature,
+            socPowerWatts: socPowerWatts ?? previous.socPowerWatts,
+            systemPowerWatts: systemPowerWatts ?? previous.systemPowerWatts,
+            fans: fans.isEmpty ? previous.fans : fans,
+            readError: readError
+        )
+    }
+}
+
+enum DiskActivityReader {
+    /// Cumulative bytes read/written across physical block storage drivers.
+    static func cumulativeBytes() -> (read: UInt64, write: UInt64)? {
+        var iterator: io_iterator_t = 0
+        guard IOServiceGetMatchingServices(
+            kIOMainPortDefault,
+            IOServiceMatching("IOBlockStorageDriver"),
+            &iterator
+        ) == KERN_SUCCESS else { return nil }
+        defer { IOObjectRelease(iterator) }
+
+        var totalRead: UInt64 = 0
+        var totalWrite: UInt64 = 0
+        var found = false
+        var service = IOIteratorNext(iterator)
+        while service != IO_OBJECT_NULL {
+            defer { IOObjectRelease(service) }
+            var unmanaged: Unmanaged<CFMutableDictionary>?
+            if IORegistryEntryCreateCFProperties(service, &unmanaged, kCFAllocatorDefault, 0) == KERN_SUCCESS,
+               let properties = unmanaged?.takeRetainedValue() as? [String: Any],
+               let statistics = properties["Statistics"] as? [String: Any] {
+                let read = number(statistics["Bytes (Read)"])
+                let write = number(statistics["Bytes (Write)"])
+                if let read, let write {
+                    totalRead &+= read
+                    totalWrite &+= write
+                    found = true
+                }
+            }
+            service = IOIteratorNext(iterator)
+        }
+        return found ? (totalRead, totalWrite) : nil
+    }
+
+    private static func number(_ raw: Any?) -> UInt64? {
+        if let value = raw as? UInt64 { return value }
+        if let value = raw as? Int64 { return value >= 0 ? UInt64(value) : nil }
+        if let value = raw as? NSNumber { return value.uint64Value }
+        return nil
     }
 }
 

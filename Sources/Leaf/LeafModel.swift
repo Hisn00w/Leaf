@@ -15,6 +15,10 @@ final class LeafModel: ObservableObject {
     @Published private(set) var diskTotal: Int64 = 0
     @Published private(set) var networkDownloadRate: Int64 = 0
     @Published private(set) var networkUploadRate: Int64 = 0
+    @Published private(set) var networkTotalReceived: Int64 = 0
+    @Published private(set) var networkTotalSent: Int64 = 0
+    @Published private(set) var diskReadRate: Int64 = 0
+    @Published private(set) var diskWriteRate: Int64 = 0
     @Published private(set) var battery = DeviceBatteryReading()
     @Published private(set) var batterySession = SessionEnergy()
     @Published private(set) var batteryPercent: Int?
@@ -108,6 +112,7 @@ final class LeafModel: ObservableObject {
     private var accessoryBatteryConnectionObserver: AccessoryBatteryConnectionObserver?
     private var lastCPUTicks: (UInt64, UInt64)?
     private var lastNetworkSample: (UInt64, UInt64, Date)?
+    private var lastDiskActivitySample: (UInt64, UInt64, Date)?
     private var lastProcessTimes: [ProcessIdentity: ProcessCPUSample] = [:]
     private let fanPresets = FanPresetSession()
     private var fanDriveEngaged = false
@@ -201,7 +206,11 @@ final class LeafModel: ObservableObject {
                 HardwareTelemetry.read()
             }.value
             guard let self else { return }
-            self.hardwareTelemetry = reading
+            if let previous = self.hardwareTelemetry {
+                self.hardwareTelemetry = reading.carryingForwardMissingValues(from: previous)
+            } else {
+                self.hardwareTelemetry = reading
+            }
             self.isReadingHardware = false
         }
     }
@@ -1011,6 +1020,25 @@ final class LeafModel: ObservableObject {
             diskTotal = 0
             diskUsed = 0
         }
+        refreshDiskActivity()
+    }
+
+    private func refreshDiskActivity() {
+        let placed = StatusBarSettingsStore.shared.placedMetrics
+        guard placed.contains(.diskReadRate) || placed.contains(.diskWriteRate) else {
+            diskReadRate = 0
+            diskWriteRate = 0
+            lastDiskActivitySample = nil
+            return
+        }
+        guard let counters = DiskActivityReader.cumulativeBytes() else { return }
+        let now = Date()
+        if let previous = lastDiskActivitySample {
+            let elapsed = max(now.timeIntervalSince(previous.2), 0.001)
+            diskReadRate = networkRate(current: counters.read, previous: previous.0, elapsed: elapsed)
+            diskWriteRate = networkRate(current: counters.write, previous: previous.1, elapsed: elapsed)
+        }
+        lastDiskActivitySample = (counters.read, counters.write, now)
     }
 
     private func refreshNetwork() {
@@ -1039,6 +1067,8 @@ final class LeafModel: ObservableObject {
             networkDownloadRate = networkRate(current: incoming, previous: previous.0, elapsed: elapsed)
             networkUploadRate = networkRate(current: outgoing, previous: previous.1, elapsed: elapsed)
         }
+        networkTotalReceived = incoming > UInt64(Int64.max) ? Int64.max : Int64(incoming)
+        networkTotalSent = outgoing > UInt64(Int64.max) ? Int64.max : Int64(outgoing)
         lastNetworkSample = (incoming, outgoing, now)
     }
 

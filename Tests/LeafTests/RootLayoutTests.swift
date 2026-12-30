@@ -66,6 +66,12 @@ final class RootLayoutTests: XCTestCase {
         XCTAssertGreaterThan(LeafWindowLayout.defaultSize.height, LeafWindowLayout.minimumSize.height)
         XCTAssertGreaterThan(LeafWindowLayout.compactNavigationBreakpoint, LeafWindowLayout.minimumSize.width)
     }
+
+    func testMenuPanelUsesNarrowHorizontalMargins() {
+        XCTAssertEqual(LeafMenuPanelLayout.width, 388)
+        XCTAssertEqual(LeafMenuPanelLayout.horizontalPadding, 12)
+        XCTAssertGreaterThan(LeafMenuPanelLayout.verticalPadding, 0)
+    }
 }
 
 private final class LayoutScanState: ObservableObject {

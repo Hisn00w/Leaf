@@ -461,7 +461,7 @@ struct DisplayPage: View {
     private var pageHeader: some View {
         HStack(alignment: .center, spacing: 18) {
             Image(systemName: "display.2")
-                .font(.system(size: 19, weight: .medium))
+                .leafFont(.heading, weight: .medium)
                 .foregroundStyle(ForestPalette.forest)
                 .frame(width: 48, height: 48)
                 .background(ForestPalette.forest.opacity(0.10), in: RoundedRectangle(cornerRadius: 16, style: .continuous))
@@ -469,10 +469,10 @@ struct DisplayPage: View {
 
             VStack(alignment: .leading, spacing: 5) {
                 Text(tr("显示与屏幕工具"))
-                    .font(.system(size: 23, weight: .semibold, design: .rounded))
+                    .leafFont(.pageTitle, weight: .semibold, design: .rounded)
                     .foregroundStyle(ForestPalette.ink)
                 Text(LanguageStore.shared.text(.displayManagementSubtitle))
-                    .font(.system(size: 12))
+                    .leafFont(.callout)
                     .foregroundStyle(ForestPalette.secondaryInk)
                     .fixedSize(horizontal: false, vertical: true)
             }
@@ -497,8 +497,8 @@ struct DisplayPage: View {
     private var screenToolsSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .firstTextBaseline, spacing: 12) {
-                Text(tr("屏幕工具")).font(.system(size: 16, weight: .semibold)).foregroundStyle(ForestPalette.ink)
-                Text(tr("屏幕常亮、合盖任务保持、坏点刷新与颜色检查")).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                Text(tr("屏幕工具")).leafFont(.title2, weight: .semibold).foregroundStyle(ForestPalette.ink)
+                Text(tr("屏幕常亮、合盖任务保持、坏点刷新与颜色检查")).leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
             }
 
             SymmetricalCardGridLayout(columnCounts: [4, 2, 1], minColumnWidth: 230, spacing: 12) {
@@ -611,7 +611,7 @@ struct DisplayPage: View {
         return VStack(alignment: .leading, spacing: 12) {
             HStack(alignment: .center, spacing: 8) {
                 Image(systemName: symbol)
-                    .font(.system(size: 15, weight: .semibold))
+                    .leafFont(.title3, weight: .semibold)
                     .foregroundStyle(tint)
                     .frame(width: 38, height: 38)
                     .background(tint.opacity(0.13), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
@@ -629,7 +629,7 @@ struct DisplayPage: View {
             VStack(alignment: .leading, spacing: 5) {
                 HStack(spacing: 6) {
                     Text(title)
-                        .font(.system(size: 13.5, weight: .semibold))
+                        .leafFont(.body, weight: .semibold)
                         .foregroundStyle(ForestPalette.ink)
                         .lineLimit(1)
                     if active {
@@ -638,7 +638,7 @@ struct DisplayPage: View {
                                 .fill(ForestPalette.forest)
                                 .frame(width: 5, height: 5)
                             Text(tr("正在运行"))
-                                .font(.system(size: 9.5, weight: .semibold))
+                                .leafFont(.caption, weight: .semibold)
                                 .foregroundStyle(ForestPalette.forest)
                         }
                         .padding(.horizontal, 7)
@@ -647,7 +647,7 @@ struct DisplayPage: View {
                     }
                 }
                 Text(detail)
-                    .font(.system(size: 11))
+                    .leafFont(.footnote)
                     .foregroundStyle(ForestPalette.secondaryInk)
                     .lineSpacing(2)
                     .fixedSize(horizontal: false, vertical: true)
@@ -657,7 +657,13 @@ struct DisplayPage: View {
         .padding(.horizontal, 15)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .background(active ? tint.opacity(0.065) : ForestPalette.card, in: shape)
+        .background {
+            if active {
+                shape.fill(tint.opacity(0.065))
+            } else {
+                shape.fill(.regularMaterial)
+            }
+        }
         .overlay(shape.strokeBorder(active ? tint.opacity(0.32) : ForestPalette.border, lineWidth: 1))
         .shadow(color: Color.black.opacity(0.03), radius: 5, x: 0, y: 2)
     }
@@ -669,19 +675,19 @@ struct DisplayPage: View {
                 Button { displaySelection.wrappedValue = display.id } label: {
                     HStack(spacing: 12) {
                         Image(systemName: display.isBuiltIn ? "laptopcomputer" : "display")
-                            .font(.system(size: 21)).foregroundStyle(ForestPalette.forest)
+                            .leafFont(.heading).foregroundStyle(ForestPalette.forest)
                             .frame(width: 40, height: 40)
                             .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 5) {
                             HStack(spacing: 6) {
-                                Text(displayName(display)).font(.system(size: 13, weight: .semibold))
+                                Text(displayName(display)).leafFont(.body, weight: .semibold)
                                 if display.isMain {
-                                    Text(tr("主显示器")).font(.system(size: 10, weight: .medium))
+                                    Text(tr("主显示器")).leafFont(.caption, weight: .medium)
                                         .foregroundStyle(ForestPalette.forest)
                                 }
                             }
                             Text(display.currentResolution ?? tr("未知分辨率"))
-                                .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                                .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                         }
                         .lineLimit(1)
                         Spacer(minLength: 4)
@@ -691,8 +697,15 @@ struct DisplayPage: View {
                     }
                     .foregroundStyle(ForestPalette.ink)
                     .padding(14).frame(maxWidth: .infinity, minHeight: 70)
-                    .background(selected ? ForestPalette.forest.opacity(0.12) : ForestPalette.card,
-                                in: RoundedRectangle(cornerRadius: 18))
+                    .background {
+                        if selected {
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(ForestPalette.forest.opacity(0.12))
+                        } else {
+                            RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                .fill(.regularMaterial)
+                        }
+                    }
                     .overlay(RoundedRectangle(cornerRadius: 18)
                         .strokeBorder(selected ? ForestPalette.forest.opacity(0.55) : ForestPalette.border, lineWidth: 1))
                     .contentShape(RoundedRectangle(cornerRadius: 18))
@@ -748,19 +761,19 @@ struct DisplayPage: View {
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 16) {
                         Text(tr("在同一分辨率下切换 Retina 与标准渲染。"))
-                            .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                            .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                         Spacer(minLength: 8)
                         renderModeChoices(display)
                     }
                     VStack(alignment: .leading, spacing: 10) {
                         Text(tr("在同一分辨率下切换 Retina 与标准渲染。"))
-                            .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                            .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
                         renderModeChoices(display)
                     }
                 }
                 if !display.canToggleHiDPIAtCurrentResolution {
                     Label(tr("当前分辨率没有成对的 HiDPI / LoDPI 模式，请选择其他分辨率。"), systemImage: "exclamationmark.circle.fill")
-                        .font(.system(size: 11)).foregroundStyle(ForestPalette.straw)
+                        .leafFont(.footnote).foregroundStyle(ForestPalette.straw)
                 }
             }
         }
@@ -768,7 +781,7 @@ struct DisplayPage: View {
         .padding(.vertical, 20)
         .background {
             ZStack {
-                shape.fill(ForestPalette.card)
+                shape.fill(.regularMaterial)
                 shape.fill(
                     LinearGradient(
                         colors: [
@@ -821,14 +834,14 @@ struct DisplayPage: View {
         return VStack(alignment: .leading, spacing: 5) {
             HStack(spacing: 4) {
                 Image(systemName: symbol)
-                    .font(.system(size: 9, weight: .semibold))
+                    .leafFont(.micro, weight: .semibold)
                     .foregroundStyle(ForestPalette.forest.opacity(0.75))
                 Text(title)
-                    .font(.system(size: 10, weight: .medium))
+                    .leafFont(.caption, weight: .medium)
                     .foregroundStyle(ForestPalette.secondaryInk)
             }
             Text(value)
-                .font(.system(size: 13, weight: .semibold, design: .rounded))
+                .leafFont(.body, weight: .semibold, design: .rounded)
                 .monospacedDigit()
                 .foregroundStyle(ForestPalette.ink)
                 .lineLimit(1)
@@ -887,7 +900,7 @@ struct DisplayPage: View {
                     }
 
                     Image(systemName: "leaf.fill")
-                        .font(.system(size: 24))
+                        .leafFont(.pageTitle)
                         .foregroundStyle(ForestPalette.forest)
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .offset(y: isLetterboxed ? 3 : 0)
@@ -942,7 +955,7 @@ struct DisplayPage: View {
                     )
                     .clipShape(RoundedRectangle(cornerRadius: 11, style: .continuous))
                     Image(systemName: "leaf.fill")
-                        .font(.system(size: 24))
+                        .leafFont(.pageTitle)
                         .foregroundStyle(ForestPalette.forest)
                     RoundedRectangle(cornerRadius: 11, style: .continuous)
                         .strokeBorder(ForestPalette.forest.opacity(0.42), lineWidth: 2)
@@ -967,7 +980,7 @@ struct DisplayPage: View {
         return VStack(alignment: .leading, spacing: 8) {
             HStack(spacing: 8) {
                 Label(displayName(display), systemImage: display.isBuiltIn ? "laptopcomputer" : "display")
-                    .font(.system(size: 13.5, weight: .semibold))
+                    .leafFont(.body, weight: .semibold)
                     .foregroundStyle(ForestPalette.secondaryInk)
                 if display.isMain {
                     heroBadge(tr("主显示器"), symbol: "menubar.rectangle", tint: ForestPalette.forest)
@@ -987,14 +1000,14 @@ struct DisplayPage: View {
                 }
             }
             Text(display.currentResolution ?? tr("未知分辨率"))
-                .font(.system(size: 36, weight: .semibold, design: .rounded))
+                .leafFont(.hero, weight: .semibold, design: .rounded)
                 .monospacedDigit()
                 .foregroundStyle(ForestPalette.ink)
                 .lineLimit(1)
                 .minimumScaleFactor(0.65)
             if let mode = display.currentMode {
                 Text("\(mode.isHiDPI ? "Retina 2×" : "1×") · \(mode.pixelWidth) × \(mode.pixelHeight) px")
-                    .font(.system(size: 11.5, weight: .medium, design: .rounded))
+                    .leafFont(.callout, weight: .medium, design: .rounded)
                     .monospacedDigit()
                     .foregroundStyle(ForestPalette.secondaryInk)
             }
@@ -1004,7 +1017,7 @@ struct DisplayPage: View {
 
     private func heroBadge(_ text: String, symbol: String, tint: Color) -> some View {
         Label(text, systemImage: symbol)
-            .font(.system(size: 10, weight: .semibold))
+            .leafFont(.caption, weight: .semibold)
             .foregroundStyle(tint)
             .padding(.horizontal, 8)
             .padding(.vertical, 3.5)
@@ -1037,18 +1050,18 @@ struct DisplayPage: View {
                 ViewThatFits(in: .horizontal) {
                     HStack {
                         Text(tr("分辨率与 HiDPI 模式"))
-                            .font(.system(size: 15, weight: .semibold)).foregroundStyle(ForestPalette.ink)
+                            .leafFont(.title3, weight: .semibold).foregroundStyle(ForestPalette.ink)
                         Spacer(minLength: 16)
                         modeScope
                     }
                     VStack(alignment: .leading, spacing: 12) {
-                        Text(tr("分辨率与 HiDPI 模式")).font(.system(size: 15, weight: .semibold))
+                        Text(tr("分辨率与 HiDPI 模式")).leafFont(.title3, weight: .semibold)
                         modeScope
                     }
                 }
                 if filteredModes.isEmpty {
                     Text(tr(showsOnlyHiDPI ? "没有 HiDPI 模式" : "没有读取到模式"))
-                        .font(.system(size: 12)).foregroundStyle(ForestPalette.secondaryInk)
+                        .leafFont(.callout).foregroundStyle(ForestPalette.secondaryInk)
                 } else {
                     resolutionSlider(display)
                     refreshRatePicker(display)
@@ -1090,9 +1103,9 @@ struct DisplayPage: View {
         HStack(spacing: 6) {
             Text(text)
             Image(systemName: "chevron.up.chevron.down")
-                .font(.system(size: 8, weight: .semibold))
+                .leafFont(.micro, weight: .semibold)
         }
-        .font(.system(size: 11, weight: .semibold))
+        .leafFont(.footnote, weight: .semibold)
         .monospacedDigit()
         .foregroundStyle(ForestPalette.forest)
         .padding(.horizontal, 11)
@@ -1106,7 +1119,7 @@ struct DisplayPage: View {
         return VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Label(tr("分辨率"), systemImage: "arrow.left.and.right")
-                    .font(.system(size: 12, weight: .semibold))
+                    .leafFont(.callout, weight: .semibold)
                     .foregroundStyle(ForestPalette.ink)
                 Spacer()
                 if let selectedMode {
@@ -1126,10 +1139,10 @@ struct DisplayPage: View {
                         .accessibilityValue(selectedMode.resolution)
                     if selectedMode.isDefault || selectedMode.isNative {
                         Text(tr(selectedMode.isDefault ? "默认" : "原生"))
-                            .font(.system(size: 10, weight: .semibold)).foregroundStyle(ForestPalette.forest)
+                            .leafFont(.caption, weight: .semibold).foregroundStyle(ForestPalette.forest)
                     }
                     Text(selectedMode.isHiDPI ? "HiDPI" : "LoDPI")
-                        .font(.system(size: 9, weight: .semibold))
+                        .leafFont(.micro, weight: .semibold)
                         .foregroundStyle(ForestPalette.forest)
                         .padding(.horizontal, 7)
                         .padding(.vertical, 4)
@@ -1161,7 +1174,7 @@ struct DisplayPage: View {
                 ForEach(referenceModes(display)) { reference in
                     Button { if !reference.isCurrent { pendingMode = reference } } label: {
                         Label(modeTitle(reference), systemImage: reference.isDefault ? "star.fill" : "display")
-                            .font(.system(size: 10, weight: .medium))
+                            .leafFont(.caption, weight: .medium)
                             .foregroundStyle(ForestPalette.forest)
                     }
                     .buttonStyle(.plain)
@@ -1175,7 +1188,7 @@ struct DisplayPage: View {
                 Spacer()
                 Text(modes.last?.resolution ?? "—")
             }
-            .font(.system(size: 9, weight: .medium, design: .rounded))
+            .leafFont(.micro, weight: .medium, design: .rounded)
             .foregroundStyle(ForestPalette.secondaryInk)
             .monospacedDigit()
         }
@@ -1191,7 +1204,7 @@ struct DisplayPage: View {
         if refreshModes.count > 1, let currentMode = display.currentMode {
             HStack(spacing: 12) {
                 Label(LanguageStore.shared.text(.displayRefreshRate), systemImage: "arrow.triangle.2.circlepath")
-                    .font(.system(size: 12, weight: .semibold))
+                    .leafFont(.callout, weight: .semibold)
                     .foregroundStyle(ForestPalette.ink)
                 Spacer(minLength: 10)
                 if refreshModes.count <= 6 {
@@ -1202,7 +1215,7 @@ struct DisplayPage: View {
                                 if !mode.isCurrent { pendingMode = mode }
                             } label: {
                                 Text(label)
-                                    .font(.system(size: 11, weight: mode.isCurrent ? .semibold : .medium, design: .rounded))
+                                    .leafFont(.footnote, weight: mode.isCurrent ? .semibold : .medium, design: .rounded)
                                     .monospacedDigit()
                                     .foregroundStyle(mode.isCurrent ? Color.white : ForestPalette.ink)
                                     .padding(.horizontal, 11)
@@ -1257,7 +1270,7 @@ struct DisplayPage: View {
                 .foregroundStyle(controller.refreshFailed ? ForestPalette.clay : ForestPalette.forest)
                 .accessibilityHidden(true)
             Text(message)
-                .font(.system(size: 11, weight: .medium))
+                .leafFont(.footnote, weight: .medium)
                 .foregroundStyle(ForestPalette.ink)
             Spacer(minLength: 8)
             Button(tr("重新读取")) { controller.refresh() }

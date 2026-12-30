@@ -41,6 +41,7 @@ final class FanTemperatureTests: XCTestCase {
     private func sample(_ cpu: Double?, gpu: Double? = nil, age: TimeInterval = 0) -> HardwareTelemetry {
         HardwareTelemetry(sampledAt: Date().addingTimeInterval(-age), cpuTemperature: cpu,
                           gpuTemperature: gpu, ssdTemperature: nil, batteryTemperature: nil,
+                          socPowerWatts: nil, systemPowerWatts: nil,
                           fans: [FanTelemetry(index: 0, currentRPM: 2000, minimumRPM: 1200, maximumRPM: 5800)], readError: nil)
     }
 
@@ -79,6 +80,7 @@ final class FanTemperatureTests: XCTestCase {
         // Construct another snapshot to cover two different physical ranges.
         telemetry = HardwareTelemetry(sampledAt: Date(), cpuTemperature: 75, gpuTemperature: nil,
             ssdTemperature: nil, batteryTemperature: nil,
+            socPowerWatts: nil, systemPowerWatts: nil,
             fans: [FanTelemetry(index: 0, currentRPM: 0, minimumRPM: 1200, maximumRPM: 2500),
                    FanTelemetry(index: 1, currentRPM: 0, minimumRPM: 3500, maximumRPM: 6000)], readError: nil)
         XCTAssertEqual(thermostat.evaluate(rule: rule, telemetry: telemetry).status.effectiveRPMs, [2500, 3500])

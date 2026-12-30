@@ -191,7 +191,7 @@ private struct ScreenCleaningOverlay: View {
             Text(tr("屏幕与键盘已锁定，按 Esc 退出。"))
             if let deadline = controller.deadline { Text(deadline, style: .timer).monospacedDigit() }
         }
-        .font(.system(size: 15)).foregroundStyle(.white.opacity(0.65))
+        .leafFont(.title3).foregroundStyle(.white.opacity(0.65))
         .padding(40).frame(maxWidth: .infinity, maxHeight: .infinity).background(.black)
     }
 }
@@ -235,15 +235,15 @@ struct SystemToolControls: View {
                 } label: { Label(tr("推出"), systemImage: "eject") }
                     .menuStyle(.borderlessButton).fixedSize().disabled(eject.isEjecting)
             }
-            .font(.system(size: 12))
+            .leafFont(.callout)
             if awake.isActive {
                 HStack(spacing: 5) {
                     Text(tr("已开启常亮"))
                     if let deadline = awake.deadline { Text(deadline, style: .timer).monospacedDigit() }
-                }.font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                }.leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
             }
             if let message = screen.message ?? eject.message ?? awake.message {
-                Text(message).font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).fixedSize(horizontal: false, vertical: true)
+                Text(message).leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk).fixedSize(horizontal: false, vertical: true)
             }
         }
         .onAppear { eject.refresh() }
@@ -258,9 +258,9 @@ struct SystemToolPreferences: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            Text(tr("工具")).font(.system(size: 14, weight: .semibold))
+            Text(tr("工具")).leafFont(.title3, weight: .semibold)
             HStack {
-                Text(tr("常亮模式")).font(.system(size: 12))
+                Text(tr("常亮模式")).leafFont(.callout)
                 Spacer()
                 LeafSelect(
                     label: tr("常亮模式"),
@@ -269,7 +269,7 @@ struct SystemToolPreferences: View {
                 )
             }
             HStack {
-                Text(tr("清洁屏幕时长")).font(.system(size: 12))
+                Text(tr("清洁屏幕时长")).leafFont(.callout)
                 Spacer()
                 LeafSelect(
                     label: tr("清洁屏幕时长"),
@@ -280,12 +280,11 @@ struct SystemToolPreferences: View {
             }
             SystemToolControls()
             Text(tr("常亮会阻止闲置休眠；清洁屏幕需要辅助功能权限，按 Esc 或等待计时结束即可退出。"))
-                .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
             Button(tr("打开辅助功能设置")) {
                 if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility") { NSWorkspace.shared.open(url) }
-            }.buttonStyle(.plain).font(.system(size: 11))
+            }.buttonStyle(.plain).leafFont(.footnote)
         }
-        .padding(16).background(ForestPalette.card, in: RoundedRectangle(cornerRadius: 13))
-        .overlay(RoundedRectangle(cornerRadius: 13).stroke(ForestPalette.border, lineWidth: 1))
+        .padding(16).leafCard(cornerRadius: 13)
     }
 }

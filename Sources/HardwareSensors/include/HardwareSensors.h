@@ -19,6 +19,12 @@ typedef struct {
     double ssd_temperature;
     int has_battery_temperature;
     double battery_temperature;
+    // Watts. "PZC0" is the CPU-dominant SoC power rail (community evidence
+    // shows it also reacts to GPU load); "PSTR" is whole-system power.
+    int has_soc_power;
+    double soc_power;
+    int has_system_power;
+    double system_power;
     int fan_count;
     FWFanReading fans[8];
 } FWHardwareSnapshot;

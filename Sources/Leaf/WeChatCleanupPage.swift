@@ -335,7 +335,7 @@ struct WeChatCleanupView: View {
             if !model.inaccessible.isEmpty { inaccessibleDisclosure }
             if let message = model.message {
                 Label(message, systemImage: "info.circle")
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
+                    .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
             }
         }
         .onAppear { model.refreshWeChatStatus() }
@@ -366,9 +366,9 @@ struct WeChatCleanupView: View {
         HStack(spacing: 10) {
             WeChatAppIcon(size: 40)
             VStack(alignment: .leading, spacing: 4) {
-                Text(tr("微信专清")).font(.system(size: 18, weight: .semibold))
+                Text(tr("微信专清")).leafFont(.heading, weight: .semibold)
                 Text(tr("只整理微信已下载到本机的附件。"))
-                    .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk)
             }
             Spacer(minLength: 10)
             if model.isScanning {
@@ -386,16 +386,15 @@ struct WeChatCleanupView: View {
 
     private var privacyNote: some View {
         Label(tr("扫描只读取文件信息，附件默认未勾选；不读取聊天内容或数据库。"), systemImage: "lock.shield")
-            .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+            .leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
             .padding(.horizontal, 4)
     }
 
     private var weChatRunningNotice: some View {
         Label(tr("微信运行中也可扫描；清理时会跳过正在使用或已经变化的附件。"), systemImage: "info.circle")
-            .font(.system(size: 11, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+            .leafFont(.footnote, weight: .medium).foregroundStyle(ForestPalette.secondaryInk)
             .padding(.horizontal, 14).padding(.vertical, 11).frame(maxWidth: .infinity, alignment: .leading)
-            .background(ForestPalette.forest.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(ForestPalette.border, lineWidth: 1))
+            .leafCard(cornerRadius: 12, tint: ForestPalette.forest, tintOpacity: 0.06)
     }
 
     private var summary: some View {
@@ -414,10 +413,10 @@ struct WeChatCleanupView: View {
                     HStack(spacing: 7) {
                         Image(systemName: "folder").foregroundStyle(ForestPalette.moss)
                         Text(root.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
-                            .font(.system(size: 9)).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
+                            .leafFont(.micro).lineLimit(1).truncationMode(.middle).textSelection(.enabled)
                         Spacer(minLength: 4)
                         if model.customRoots.contains(root.standardizedFileURL) {
-                            Text(tr("手动添加")).font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk)
+                            Text(tr("手动添加")).leafFont(.micro).foregroundStyle(ForestPalette.secondaryInk)
                             Button { model.removeAttachmentFolder(root) } label: { Image(systemName: "xmark.circle.fill") }
                                 .buttonStyle(.plain).foregroundStyle(ForestPalette.secondaryInk).help(tr("移除扫描位置"))
                         }
@@ -425,15 +424,15 @@ struct WeChatCleanupView: View {
                 }
             }.padding(.top, 5)
         }
-        .font(.system(size: 10, weight: .medium))
+        .leafFont(.caption, weight: .medium)
         .padding(12).leafPanel()
     }
 
     private func metric(title: String, value: String, detail: String, tint: Color) -> some View {
         VStack(alignment: .leading, spacing: 4) {
-            Text(title).font(.system(size: 10, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
-            Text(value).font(.system(size: 16, weight: .semibold, design: .rounded)).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
-            Text(detail).font(.system(size: 10, weight: .medium)).foregroundStyle(tint).lineLimit(1)
+            Text(title).leafFont(.caption, weight: .medium).foregroundStyle(ForestPalette.secondaryInk)
+            Text(value).leafFont(.title2, weight: .semibold, design: .rounded).monospacedDigit().lineLimit(1).minimumScaleFactor(0.75)
+            Text(detail).leafFont(.caption, weight: .medium).foregroundStyle(tint).lineLimit(1)
         }
         .frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 15)
     }
@@ -443,13 +442,13 @@ struct WeChatCleanupView: View {
             HStack {
                 ProgressView().controlSize(.small)
                 Text(String(format: tr("已检查 %d 项，发现 %d 个附件"), model.progress.visited, model.progress.files))
-                    .font(.system(size: 11, weight: .medium)).monospacedDigit()
+                    .leafFont(.footnote, weight: .medium).monospacedDigit()
                 Spacer()
-                Text(formattedBytes(model.progress.bytes)).font(.system(size: 10, design: .monospaced))
+                Text(formattedBytes(model.progress.bytes)).leafFont(.caption, design: .monospaced)
             }
             if !model.progress.currentPath.isEmpty {
                 Text(model.progress.currentPath.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
-                    .font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
+                    .leafFont(.micro).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
             }
         }.padding(14).leafPanel()
     }
@@ -495,7 +494,7 @@ struct WeChatCleanupView: View {
                 .padding(.top, 8)
             } label: {
                 Label(tr("更多筛选"), systemImage: "slider.horizontal.3")
-                    .font(.system(size: 10, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.caption, weight: .medium).foregroundStyle(ForestPalette.secondaryInk)
             }
         }.padding(13).leafPanel()
     }
@@ -503,12 +502,11 @@ struct WeChatCleanupView: View {
     private func filterMenu<Content: View>(label: String, @ViewBuilder content: () -> Content) -> some View {
         Menu(content: content) {
             HStack(spacing: 6) {
-                Text(label).lineLimit(1).font(.system(size: 10, weight: .medium))
-                Image(systemName: "chevron.down").font(.system(size: 8, weight: .semibold))
+                Text(label).lineLimit(1).leafFont(.caption, weight: .medium)
+                Image(systemName: "chevron.down").leafFont(.micro, weight: .semibold)
             }
             .foregroundStyle(ForestPalette.ink).padding(.horizontal, 10).frame(height: 29)
-            .background(ForestPalette.fog.opacity(0.6), in: Capsule())
-            .overlay(Capsule().stroke(ForestPalette.border, lineWidth: 1))
+            .leafControlSurface(Capsule(), fallback: ForestPalette.fog.opacity(0.6))
         }.menuStyle(.borderlessButton).fixedSize()
     }
 
@@ -534,19 +532,19 @@ struct WeChatCleanupView: View {
                         LazyVStack(spacing: 0) {
                             ForEach(model.visibleAttachments) { item in attachmentRow(item) }
                         }.padding(.horizontal, 10)
-                    }.frame(height: 340).scrollIndicators(.automatic)
+                    }.frame(height: 340).scrollIndicators(.hidden)
                 }
                 Divider()
                 HStack(spacing: 10) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(String(format: tr("已选 %d 项"), model.selectedAttachments.count)).font(.system(size: 11, weight: .medium))
-                        Text(formattedBytes(model.selectedBytes)).font(.system(size: 10, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk)
+                        Text(String(format: tr("已选 %d 项"), model.selectedAttachments.count)).leafFont(.footnote, weight: .medium)
+                        Text(formattedBytes(model.selectedBytes)).leafFont(.caption, design: .monospaced).foregroundStyle(ForestPalette.secondaryInk)
                     }
                     Spacer()
                     Button(tr("选择筛选结果")) { model.selectVisible() }
                         .buttonStyle(SecondaryButtonStyle()).disabled(model.visibleAttachments.isEmpty || model.isBusy)
                     Button(tr("清空选择")) { model.clearSelection() }
-                        .buttonStyle(.plain).font(.system(size: 10, weight: .medium)).foregroundStyle(ForestPalette.secondaryInk)
+                        .buttonStyle(.plain).leafFont(.caption, weight: .medium).foregroundStyle(ForestPalette.secondaryInk)
                         .disabled(model.selectedIDs.isEmpty || model.isBusy)
                     Button(tr("移入废纸篓")) { confirmsTrash = true }
                         .buttonStyle(PrimaryButtonStyle()).disabled(model.selectedIDs.isEmpty || model.isBusy)
@@ -560,23 +558,23 @@ struct WeChatCleanupView: View {
             Toggle(item.name, isOn: Binding(get: { model.selectedIDs.contains(item.id) }, set: { _ in model.toggle(item) }))
                 .labelsHidden().toggleStyle(.checkbox).accessibilityLabel(String(format: tr("选择 %@"), item.name))
                 .disabled(model.isBusy)
-            Image(systemName: symbol(for: item.kind)).font(.system(size: 15)).foregroundStyle(tint(for: item.kind))
+            Image(systemName: symbol(for: item.kind)).leafFont(.title3).foregroundStyle(tint(for: item.kind))
                 .frame(width: 30, height: 30).background(tint(for: item.kind).opacity(0.10), in: RoundedRectangle(cornerRadius: 9))
                 .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 4) {
-                Text(item.name).font(.system(size: 12, weight: .semibold)).lineLimit(1).truncationMode(.middle)
+                Text(item.name).leafFont(.callout, weight: .semibold).lineLimit(1).truncationMode(.middle)
                 Text(item.parentPath.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
-                    .font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
+                    .leafFont(.micro).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1).truncationMode(.middle)
                 HStack(spacing: 8) {
                     Text(item.kind.title)
                     Text(item.accountID)
                     Text(item.month)
                     Text(item.modified.formatted(date: .abbreviated, time: .omitted))
                     if item.isCache { Text(tr("缓存" )).foregroundStyle(ForestPalette.straw) }
-                }.font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1)
+                }.leafFont(.micro).foregroundStyle(ForestPalette.secondaryInk).lineLimit(1)
             }
             Spacer(minLength: 8)
-            Text(formattedBytes(item.size)).font(.system(size: 11, weight: .medium, design: .monospaced)).foregroundStyle(ForestPalette.secondaryInk)
+            Text(formattedBytes(item.size)).leafFont(.footnote, weight: .medium, design: .monospaced).foregroundStyle(ForestPalette.secondaryInk)
         }
         .padding(.vertical, 11)
         .overlay(alignment: .bottom) { Rectangle().fill(ForestPalette.border).frame(height: 1).padding(.leading, 44) }
@@ -587,9 +585,9 @@ struct WeChatCleanupView: View {
     private var emptyState: some View {
         VStack(spacing: 12) {
             WeChatAppIcon(size: 64)
-            Text(tr("仅整理已下载附件")).font(.system(size: 14, weight: .semibold))
+            Text(tr("仅整理已下载附件")).leafFont(.title3, weight: .semibold)
             Text(tr("扫描本机微信文件目录，列出已下载的附件和缓存。不会读取聊天文字、数据库或云端文件。"))
-                .font(.system(size: 11)).foregroundStyle(ForestPalette.secondaryInk).multilineTextAlignment(.center).frame(maxWidth: 520)
+                .leafFont(.footnote).foregroundStyle(ForestPalette.secondaryInk).multilineTextAlignment(.center).frame(maxWidth: 520)
             if !model.customRoots.isEmpty {
                 VStack(alignment: .leading, spacing: 5) {
                     ForEach(model.customRoots, id: \.path) { root in
@@ -599,7 +597,7 @@ struct WeChatCleanupView: View {
                             Spacer(minLength: 2)
                             Button { model.removeAttachmentFolder(root) } label: { Image(systemName: "xmark.circle.fill") }
                                 .buttonStyle(.plain).foregroundStyle(ForestPalette.secondaryInk).help(tr("移除扫描位置"))
-                        }.font(.system(size: 10))
+                        }.leafFont(.caption)
                     }
                 }.frame(maxWidth: 450)
             }
@@ -613,9 +611,9 @@ struct WeChatCleanupView: View {
             if model.requiresFullDiskAccess {
                 VStack(alignment: .leading, spacing: 8) {
                     Label(tr("需要完全磁盘访问"), systemImage: "lock.shield.fill")
-                        .font(.system(size: 12, weight: .semibold)).foregroundStyle(ForestPalette.clay)
+                        .leafFont(.callout, weight: .semibold).foregroundStyle(ForestPalette.clay)
                     Text(tr("macOS 仍拒绝 Leaf 读取微信附件目录。若“完全磁盘访问”中 Leaf 已开启，请选中旧 Leaf 条目点“−”移除，再点“+”添加当前的 /Applications/Leaf.app 并开启。然后完全退出并重新打开 Leaf，再重新扫描。"))
-                        .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk).fixedSize(horizontal: false, vertical: true)
+                        .leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk).fixedSize(horizontal: false, vertical: true)
                     Button(tr("打开完全磁盘访问设置")) {
                         if let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles") {
                             NSWorkspace.shared.open(url)
@@ -624,18 +622,17 @@ struct WeChatCleanupView: View {
                 }
                 .padding(12)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .background(ForestPalette.straw.opacity(0.08), in: RoundedRectangle(cornerRadius: 12))
-                .overlay(RoundedRectangle(cornerRadius: 12).stroke(ForestPalette.straw.opacity(0.16), lineWidth: 1))
+                .leafCard(cornerRadius: 12, tint: ForestPalette.straw, tintOpacity: 0.08)
             }
             DisclosureGroup {
                 ForEach(Array(model.inaccessible.prefix(30).enumerated()), id: \.offset) { _, path in
                     Text(path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))
-                        .font(.system(size: 9)).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
+                        .leafFont(.micro).foregroundStyle(ForestPalette.secondaryInk).textSelection(.enabled)
                 }
-                if model.inaccessible.count > 30 { Text(String(format: tr("另有 %d 个位置未能读取"), model.inaccessible.count - 30)).font(.system(size: 9)) }
+                if model.inaccessible.count > 30 { Text(String(format: tr("另有 %d 个位置未能读取"), model.inaccessible.count - 30)).leafFont(.micro) }
             } label: {
                 Label(String(format: tr("有 %d 个位置未能读取"), model.inaccessible.count), systemImage: "exclamationmark.circle")
-                    .font(.system(size: 10)).foregroundStyle(ForestPalette.secondaryInk)
+                    .leafFont(.caption).foregroundStyle(ForestPalette.secondaryInk)
             }
         }.padding(11).leafPanel()
     }
